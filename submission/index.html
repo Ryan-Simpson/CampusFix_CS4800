@@ -1,0 +1,1716 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusFix — Proof of Concept</title>
+<meta name="description" content="Clickable proof-of-concept storyboard for CampusFix, a campus facilities triage system (CS 4800.02, Option 03 Track A).">
+<style>
+:root{
+  --ink:#10213a; --ink-2:#3b4a60; --muted:#566579;
+  --bg:#f2f0eb; --surface:#ffffff; --surface-2:#f8f7f3; --line:#dcd7cc; --line-2:#ebe7de;
+  --brand:#0e3b5c; --brand-2:#164e78; --brand-soft:#e3edf5;
+  --accent:#c2410c; --accent-2:#a3360a; --accent-soft:#fdeee4;
+  --ok:#1b6b40; --ok-soft:#e2f3e8;
+  --warn:#9a4a05; --warn-soft:#fdf0d5;
+  --bad:#b42318; --bad-soft:#fde8e6;
+  --focus:#2563eb;
+  --radius:12px; --radius-sm:8px;
+  --shadow:0 1px 2px rgba(16,33,58,.06),0 4px 16px rgba(16,33,58,.06);
+  --shadow-lg:0 10px 40px rgba(16,33,58,.22);
+  --mono:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,monospace;
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3{line-height:1.2;margin:0}
+h1{font-size:1.75rem;letter-spacing:-.01em}
+h2{font-size:1.1rem}
+h3{font-size:1rem}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+h1:focus{outline:none}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.i.lg{width:24px;height:24px}
+.mono{font-family:var(--mono);font-size:.92em;letter-spacing:-.01em}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+.xs{font-size:.78rem}
+
+/* ---------- Top bar ---------- */
+.topbar{position:sticky;top:0;z-index:30;background:var(--brand);color:#fff;border-bottom:3px solid var(--accent)}
+.topbar-inner{display:flex;align-items:center;gap:14px;padding:10px 20px;max-width:1440px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.1rem;letter-spacing:-.01em;white-space:nowrap;border:0;background:transparent;color:inherit;padding:2px 4px;margin:-2px -4px;cursor:pointer;border-radius:8px;font-family:inherit}
+.logo:hover,.logo:focus-visible{background:rgba(255,255,255,.12)}
+.logo:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.logo small{display:block;font-weight:500;font-size:.72rem;opacity:.8;letter-spacing:.02em}
+.logo-mark{width:34px;height:34px;border-radius:9px;background:#fff;display:grid;place-items:center}
+.demo-roles{display:flex;align-items:center;gap:8px;margin-left:auto}
+.demo-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;opacity:.8}
+.seg{display:flex;background:rgba(255,255,255,.12);border-radius:10px;padding:3px}
+.seg button{border:0;background:transparent;color:#fff;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:.875rem;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.seg button:hover{background:rgba(255,255,255,.14)}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--brand);font-weight:600}
+.top-tools{display:flex;gap:6px}
+.tool-btn{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:9px;padding:6px 10px;display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.875rem;position:relative;white-space:nowrap}
+.tool-btn:hover{background:rgba(255,255,255,.12)}
+.tool-btn[aria-pressed="true"]{background:rgba(255,255,255,.2)}
+.badge-dot{position:absolute;top:-6px;right:-6px;background:var(--accent);color:#fff;border-radius:999px;font-size:.7rem;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px;border:2px solid var(--brand)}
+.userchip{display:flex;align-items:center;gap:8px;font-size:.85rem;padding-left:6px}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem;flex:none}
+.avatar.alt{background:#2f7d5b}.avatar.alt2{background:#6d4bb3}
+.clockchip{font-family:var(--mono);font-size:.8rem;opacity:.9;white-space:nowrap}
+
+/* ---------- Layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;max-width:1440px;margin:0 auto;min-height:calc(100vh - 60px)}
+.layout.guide-closed{grid-template-columns:minmax(0,1fr)}
+main{padding:28px 24px 80px;min-width:0}
+.screen{animation:enter .28s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.narrow{max-width:620px;margin:0 auto}
+.wide{max-width:1120px;margin:0 auto}
+.lede{color:var(--ink-2);font-size:1.05rem;margin-top:6px}
+.eyebrow{font-size:.75rem;text-transform:uppercase;letter-spacing:.09em;color:var(--accent);font-weight:700;margin-bottom:6px}
+.stack>*+*{margin-top:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+
+/* ---------- Cards / buttons ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.card.flat{box-shadow:none}
+.card h2{margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:11px 18px;font-weight:600;border:1px solid transparent;cursor:pointer;text-decoration:none;transition:background .15s,box-shadow .15s,transform .05s;min-height:44px}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover{background:var(--brand-2)}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{background:var(--accent-2)}
+.btn-ghost{background:var(--surface);border-color:var(--line);color:var(--ink)}
+.btn-ghost:hover{background:var(--surface-2);border-color:#c5bfb2}
+.btn-link{background:none;border:0;color:var(--brand-2);font-weight:600;cursor:pointer;padding:4px 2px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;gap:6px}
+.btn-link:hover{color:var(--accent)}
+.btn-block{width:100%}
+.btn-lg{padding:16px 22px;font-size:1.05rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.back{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink-2);cursor:pointer;padding:6px 8px 6px 0;font-weight:600;margin-bottom:10px}
+.back:hover{color:var(--accent)}
+.actions{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:24px}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:600;border:1px solid transparent;white-space:nowrap}
+.sev-emergency{background:var(--bad-soft);color:var(--bad);border-color:#f5c2bd}
+.sev-urgent{background:var(--warn-soft);color:var(--warn);border-color:#f3d49a}
+.sev-routine{background:var(--ok-soft);color:var(--ok);border-color:#bfe3cc}
+.chip-neutral{background:var(--brand-soft);color:var(--brand);border-color:#c8dbea}
+.chip-plain{background:var(--surface-2);color:var(--ink-2);border-color:var(--line)}
+.sla-on{background:var(--ok-soft);color:var(--ok)}
+.sla-risk{background:var(--warn-soft);color:var(--warn)}
+.sla-bad{background:var(--bad-soft);color:var(--bad)}
+.sla-met{background:var(--brand-soft);color:var(--brand)}
+
+/* ---------- Forms ---------- */
+.field{display:block}
+.field+.field{margin-top:18px}
+.label{display:block;font-weight:600;margin-bottom:6px}
+.label .opt{font-weight:400;color:var(--muted);font-size:.875rem}
+.input,.select,.textarea{width:100%;border:1.5px solid #c9c3b6;border-radius:10px;background:#fff;padding:11px 12px;min-height:46px}
+.textarea{min-height:120px;resize:vertical}
+.input:hover,.select:hover,.textarea:hover{border-color:#a9a293}
+.input:focus,.select:focus,.textarea:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px rgba(37,99,235,.2)}
+.invalid{border-color:var(--bad)!important}
+.err{color:var(--bad);font-size:.875rem;margin-top:6px;display:flex;gap:6px;align-items:center}
+.hint-text{color:var(--muted);font-size:.85rem;margin-top:6px}
+.counter{float:right;font-weight:400;color:var(--muted);font-size:.8rem}
+.quickpick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.qp{border:1.5px dashed #b9b2a3;background:var(--surface-2);border-radius:10px;padding:10px 12px;cursor:pointer;display:flex;gap:8px;align-items:center;font-weight:600;color:var(--ink-2);text-align:left}
+.qp:hover{border-color:var(--accent);color:var(--accent)}
+.qp small{display:block;font-weight:400;color:var(--muted)}
+.drop{border:2px dashed #b9b2a3;border-radius:var(--radius);background:var(--surface-2);padding:26px;text-align:center}
+.drop.invalid{border-color:var(--bad)}
+.drop .row{justify-content:center}
+.photo-frame{position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);background:#ddd}
+.photo-frame>img,.photo-frame>svg{display:block;width:100%;height:auto;max-height:400px;object-fit:cover}
+.photo-tools{position:absolute;right:10px;bottom:10px;display:flex;gap:8px}
+.photo-tools .btn{min-height:36px;padding:6px 12px;font-size:.85rem;background:rgba(255,255,255,.95)}
+.notice{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:12px 14px;font-size:.92rem}
+.notice-warn{background:var(--warn-soft);color:#6b3504}
+.notice-info{background:var(--brand-soft);color:var(--brand)}
+.notice-ok{background:var(--ok-soft);color:#14532d}
+.notice-bad{background:var(--bad-soft);color:#7a1a12}
+
+/* stepper */
+.stepper{display:flex;gap:6px;margin:6px 0 22px;list-style:none;padding:0}
+.stepper li{flex:1;font-size:.8rem;color:var(--muted);font-weight:600}
+.stepper li::before{content:"";display:block;height:5px;border-radius:4px;background:var(--line);margin-bottom:6px}
+.stepper li.done::before{background:var(--brand)}
+.stepper li.now{color:var(--ink)}
+.stepper li.now::before{background:var(--accent)}
+
+/* ---------- Sign in ---------- */
+.signin{display:grid;grid-template-columns:1.1fr 1fr;gap:28px;align-items:center;max-width:1040px;margin:10px auto 0}
+.hero h1{font-size:2.5rem;letter-spacing:-.02em}
+.hero .lede{font-size:1.15rem;margin-top:14px;max-width:34em}
+.value-list{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:14px}
+.value-list li{display:flex;gap:12px;align-items:flex-start}
+.vi{width:38px;height:38px;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;color:var(--accent);flex:none}
+.signin-card{padding:30px}
+.signin-card .btn{width:100%}
+.divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.8rem;margin:18px 0}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+
+/* ---------- Home ---------- */
+.cta-card{background:linear-gradient(135deg,var(--brand) 0%,#123f63 60%,#1b5580 100%);color:#fff;border-radius:16px;padding:24px;display:flex;gap:18px;align-items:center;margin-top:20px;box-shadow:var(--shadow)}
+.cta-card p{opacity:.9;margin-top:4px}
+.cta-card .btn-accent{margin-left:auto}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;margin:30px 0 12px}
+.ticket-row{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;cursor:pointer;box-shadow:var(--shadow)}
+.ticket-row+.ticket-row{margin-top:10px}
+.ticket-row:hover{border-color:#b5ad9e;background:#fffdf9}
+.ticket-row .t-main{flex:1;min-width:0}
+.ticket-row .t-title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticket-row .t-main>span,.qitem .t-title{display:block}
+.btn{white-space:nowrap}
+.thumb{width:56px;height:44px;border-radius:8px;overflow:hidden;flex:none;background:#ddd;border:1px solid var(--line)}
+.thumb svg,.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
+.how div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.how b{display:block;margin:6px 0 2px}
+.how .n{width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.empty{border:1.5px dashed var(--line);border-radius:var(--radius);padding:18px;text-align:center;color:var(--muted);background:var(--surface-2)}
+
+/* ---------- Review ---------- */
+.kv{display:grid;grid-template-columns:130px 1fr auto;gap:10px 14px;align-items:start}
+.kv dt{color:var(--muted);font-size:.9rem}
+.kv dd{margin:0}
+
+/* ---------- Analysis ---------- */
+.pipeline{list-style:none;padding:0;margin:0}
+.pipeline li{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line-2)}
+.pipeline li:last-child{border-bottom:0}
+.pstate{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;border:2px solid var(--line);color:var(--muted)}
+.pipeline li.done .pstate{background:var(--ok);border-color:var(--ok);color:#fff}
+.pipeline li.active .pstate{border-color:var(--brand);border-top-color:transparent;animation:spin .8s linear infinite}
+.pipeline li.pending{color:var(--muted)}
+.pipeline .mod{margin-left:auto;font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+@keyframes spin{to{transform:rotate(360deg)}}
+.meter{height:8px;background:var(--line-2);border-radius:6px;overflow:hidden}
+.meter>span{display:block;height:100%;background:var(--brand);border-radius:6px}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.result-grid>div{background:var(--surface-2);border:1px solid var(--line-2);border-radius:10px;padding:12px}
+.result-grid .big{font-size:1.2rem;font-weight:700;margin-top:4px;display:flex;align-items:center;gap:8px}
+.terms{display:flex;gap:6px;flex-wrap:wrap}
+mark{background:#fde7c7;color:inherit;border-radius:3px;padding:0 2px}
+
+/* ---------- Work order slip ---------- */
+.slip{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);border:1px solid var(--line);position:relative;overflow:hidden}
+.slip-head{background:var(--brand);color:#fff;padding:18px 22px;display:flex;align-items:center;gap:14px}
+.slip-head .wo{font-family:var(--mono);font-size:1.5rem;font-weight:700;letter-spacing:.02em}
+.slip-perf{height:0;border-top:2px dashed var(--line);margin:0 16px;position:relative}
+.slip-perf::before,.slip-perf::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
+.slip-perf::before{left:-27px}.slip-perf::after{right:-27px}
+.slip-body{padding:18px 22px}
+.slip-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px}
+.slip-grid dt{font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.slip-grid dd{margin:2px 0 0;font-weight:600}
+.success-icon{width:56px;height:56px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;margin-bottom:12px;animation:pop .4s ease-out}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+
+/* ---------- Status ---------- */
+.status-head{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.track{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(6,1fr);gap:0;position:relative}
+.track li{text-align:center;position:relative;padding-top:38px;font-size:.82rem;color:var(--muted)}
+.track li::before{content:"";position:absolute;top:13px;left:-50%;width:100%;height:3px;background:var(--line)}
+.track li:first-child::before{display:none}
+.track li.done::before,.track li.now::before{background:var(--brand)}
+.track .dot{position:absolute;top:0;left:50%;transform:translateX(-50%);width:28px;height:28px;border-radius:50%;background:var(--surface);border:3px solid var(--line);display:grid;place-items:center;z-index:1}
+.track li.done .dot{background:var(--brand);border-color:var(--brand);color:#fff}
+.track li.now .dot{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 5px rgba(194,65,12,.15)}
+.track li.done,.track li.now{color:var(--ink)}
+.track b{display:block;font-size:.85rem}
+.sla-box{display:flex;gap:16px;align-items:center}
+.sla-ring{--p:50;width:74px;height:74px;border-radius:50%;background:conic-gradient(var(--c,var(--ok)) calc(var(--p)*1%),var(--line-2) 0);display:grid;place-items:center;flex:none}
+.sla-ring span{width:56px;height:56px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-weight:700;font-size:.8rem;text-align:center;line-height:1.1}
+.history{list-style:none;padding:0;margin:0}
+.history li{display:grid;grid-template-columns:78px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:.9rem}
+.history li:last-child{border-bottom:0}
+.history time{font-family:var(--mono);font-size:.8rem;color:var(--muted);padding-top:2px}
+.history .who{color:var(--muted);font-size:.8rem}
+.two-col{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start}
+.photo-strip{display:flex;gap:8px;flex-wrap:wrap}
+.photo-strip .thumb{width:96px;height:70px}
+.resolved-banner{background:var(--ok-soft);border:1px solid #b6dfc4;border-radius:var(--radius);padding:18px;display:flex;gap:14px;align-items:flex-start}
+.resolved-banner .success-icon{margin:0;width:44px;height:44px;flex:none}
+
+/* ---------- Staff ---------- */
+.staff-head{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+.queue-grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;align-items:start}
+.qlist{display:flex;flex-direction:column;gap:8px}
+.qitem{display:flex;gap:12px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px 12px 0;cursor:pointer;overflow:hidden;position:relative}
+.qitem:hover{border-color:#b5ad9e}
+.qitem[aria-current="true"]{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand) inset}
+.qbar{width:6px;align-self:stretch;flex:none}
+.qbar.emergency{background:var(--bad)}.qbar.urgent{background:#d97706}.qbar.routine{background:#2f9e5f}
+.qitem .t-title{font-weight:600}
+.qitem .meta{font-size:.8rem;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;align-items:center}
+.qgroup{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin:10px 0 2px}
+.detail{position:sticky;top:84px}
+.statusbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--surface-2);border:1px solid var(--line-2);border-radius:10px;padding:12px}
+.pii{display:flex;gap:8px;align-items:center;font-size:.85rem;color:var(--ink-2);background:var(--surface-2);border-radius:8px;padding:8px 10px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.kpi .v{font-size:1.7rem;font-weight:700;letter-spacing:-.02em;margin-top:2px}
+.kpi .d{font-size:.78rem;color:var(--muted)}
+.kpi.bad .v{color:var(--bad)}
+.bars{display:grid;gap:12px 28px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.bar-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:.9rem}
+.bar-row .bar-track{grid-column:1/-1}
+.bar-track{display:flex;height:12px;background:var(--line-2);border-radius:4px;overflow:hidden;display:flex}
+.bar-track span{display:block;height:100%}
+.b-open{background:var(--brand)}.b-over{background:var(--bad)}
+.legend{display:flex;gap:14px;font-size:.8rem;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.filters .field{margin:0}
+.filters .select{min-height:40px;padding:7px 10px;width:auto;min-width:150px}
+.filters .label{font-size:.8rem;margin-bottom:4px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line-2);white-space:nowrap}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--surface-2)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#fbf8f2}
+tbody tr.mine{background:#fff8f2}
+tr:last-child td{border-bottom:0}
+.escalation{display:flex;gap:14px;align-items:center;background:var(--bad-soft);border:1px solid #f1bbb5;border-radius:var(--radius);padding:14px 16px;color:#7a1a12;margin:16px 0}
+.escalation.done{background:var(--ok-soft);border-color:#b6dfc4;color:#14532d}
+.dash-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
+.dash-grid>*,.queue-grid>*,.two-col>*{min-width:0}
+
+/* ---------- Guide ---------- */
+.guide{border-left:1px solid var(--line);background:var(--surface);position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto}
+.guide-inner{padding:20px}
+.guide-top{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.guide-top h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+.icon-btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:34px;height:34px;display:grid;place-items:center;cursor:pointer;color:var(--ink-2)}
+.icon-btn:hover{background:var(--surface-2);color:var(--ink)}
+.persona{display:flex;gap:12px;align-items:center;background:var(--surface-2);border:1px solid var(--line-2);border-radius:10px;padding:12px;margin-bottom:16px}
+.persona .avatar{width:40px;height:40px}
+.beat-progress{display:flex;gap:3px;margin:6px 0 14px}
+.beat-progress span{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.beat-progress span.done{background:var(--brand)}
+.beat-progress span.now{background:var(--accent)}
+.guide h3{font-size:1.15rem;margin:2px 0 8px}
+.gsec{margin-top:14px}
+.gsec h4{margin:0 0 4px;font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.gsec p{font-size:.93rem;color:var(--ink-2)}
+.next-box{background:var(--accent-soft);border:1px solid #f6cdb2;border-radius:10px;padding:12px;margin-top:16px}
+.next-box h4{color:var(--accent-2);margin:0 0 4px;font-size:.72rem;text-transform:uppercase;letter-spacing:.09em}
+.next-box p{font-size:.95rem;font-weight:600;color:#5a2106}
+.req-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.req-tags span{font-family:var(--mono);font-size:.72rem;background:var(--brand-soft);color:var(--brand);border-radius:4px;padding:1px 6px}
+.guide-foot{border-top:1px solid var(--line-2);margin-top:18px;padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.toggle{display:flex;align-items:center;gap:10px;font-size:.9rem;cursor:pointer}
+.toggle input{width:18px;height:18px;accent-color:var(--brand)}
+.guide-fab{position:fixed;right:18px;bottom:18px;z-index:25;box-shadow:var(--shadow-lg)}
+.guide-mobile-bar{display:none}
+.hint{animation:hintpulse 1.8s ease-in-out infinite;position:relative}
+@keyframes hintpulse{0%,100%{box-shadow:0 0 0 0 rgba(194,65,12,.55)}50%{box-shadow:0 0 0 7px rgba(194,65,12,0)}}
+
+/* ---------- Modal / toast ---------- */
+.overlay{position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:50;display:grid;place-items:center;padding:16px;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal{background:var(--surface);border-radius:16px;box-shadow:var(--shadow-lg);width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;animation:enter .25s ease-out}
+.modal.wide{width:min(820px,100%)}
+.modal-head{display:flex;gap:12px;align-items:flex-start;padding:20px 22px 0}
+.modal-head h2{font-size:1.25rem}
+.modal-body{padding:14px 22px}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;padding:8px 22px 22px;flex-wrap:wrap}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cmp figure{margin:0}
+.cmp figcaption{font-size:.8rem;color:var(--muted);margin-top:4px}
+.match-list{list-style:none;padding:0;margin:10px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:.9rem}
+.match-list li{display:flex;gap:6px;align-items:center}
+.match-list svg{color:var(--ok)}
+.choice{display:flex;gap:12px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+.choice+.choice{margin-top:10px}
+.choice:hover{border-color:#b5ad9e}
+.choice:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+.choice input{margin-top:4px;width:18px;height:18px;accent-color:var(--brand)}
+.flow{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 26px;counter-reset:f}
+.flow li{position:relative}
+.flow li:not(:last-child)::after{content:"→";position:absolute;right:-20px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700}
+.flow button{width:100%;min-height:74px;text-align:left;background:var(--surface-2);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.flow button:hover{border-color:var(--brand)}
+.flow button[aria-current="step"]{border-color:var(--accent);background:var(--accent-soft)}
+.flow .fn{font-family:var(--mono);font-size:.75rem;color:var(--accent);font-weight:700}
+.flow b{display:block;font-size:.9rem}
+.flow small{color:var(--muted);font-size:.75rem}
+.branch-note{margin-top:16px;font-size:.88rem;color:var(--ink-2);background:var(--surface-2);border-radius:10px;padding:12px}
+.toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(480px,calc(100% - 32px))}
+.toast{background:var(--ink);color:#fff;border-radius:10px;padding:11px 16px;box-shadow:var(--shadow-lg);display:flex;gap:10px;align-items:center;font-size:.92rem;animation:enter .25s ease-out;width:100%}
+.toast svg{color:#7ee2a8}
+.notif-pop{position:absolute;right:20px;top:58px;width:340px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow-lg);z-index:40;padding:8px}
+.notif-pop h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:8px 10px}
+.notif{padding:10px;border-radius:8px;font-size:.9rem;display:flex;gap:10px}
+.notif+.notif{border-top:1px solid var(--line-2)}
+.notif time{display:block;font-size:.75rem;color:var(--muted)}
+.spinner{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite}
+.spinner.dark{border-color:var(--line);border-top-color:var(--brand)}
+
+/* ---------- Responsive ---------- */
+@media (max-width:1100px){
+  .layout{grid-template-columns:minmax(0,1fr) 320px}
+  .kpis{grid-template-columns:repeat(3,1fr)}
+  .dash-grid{grid-template-columns:1fr}
+  .demo-label,.userchip .uname{display:none}
+}
+@media (max-width:900px){
+  .layout,.layout.guide-closed{grid-template-columns:1fr}
+  .guide{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;max-height:70vh;border-left:0;border-top:3px solid var(--accent);z-index:35;box-shadow:0 -8px 30px rgba(16,33,58,.2);border-radius:16px 16px 0 0}
+  .guide.collapsed .guide-inner{display:none}
+  .guide-mobile-bar{display:flex;align-items:center;gap:10px;width:100%;border:0;background:var(--surface);padding:12px 16px;cursor:pointer;text-align:left;border-radius:16px 16px 0 0}
+  .guide-mobile-bar .gm-text{flex:1;min-width:0;font-size:.88rem}
+  .guide-mobile-bar .gm-text span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+  .guide-mobile-bar .gm-text small{color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.68rem}
+  .guide:not(.collapsed) .guide-mobile-bar{border-bottom:1px solid var(--line-2)}
+  main{padding:20px 16px 110px}
+  .signin{grid-template-columns:1fr}
+  .hero h1{font-size:2rem}
+  .queue-grid{grid-template-columns:1fr}
+  .detail{position:static}
+  .two-col{grid-template-columns:1fr}
+  .tool-btn .tl{display:none}
+  .clockchip{display:none}
+  .guide-fab{display:none}
+}
+@media (max-width:640px){
+  .topbar-inner{padding:8px 12px;gap:8px;flex-wrap:wrap}
+  .logo small{display:none}
+  .demo-roles{order:3;width:100%;margin-left:0}
+  .seg{flex:1}
+  .seg button{flex:1;justify-content:center;padding:6px 6px;font-size:.8rem}
+  .seg button .i{display:none}
+  .top-tools{margin-left:auto}
+  .userchip{display:none}
+  h1{font-size:1.45rem}
+  .cta-card{flex-direction:column;align-items:flex-start}
+  .cta-card .btn-accent{margin-left:0;width:100%}
+  .how{grid-template-columns:1fr}
+  .kv{grid-template-columns:1fr auto}
+  .kv dt{grid-column:1/-1;margin-bottom:-8px}
+  .result-grid,.cmp,.slip-grid,.match-list{grid-template-columns:1fr}
+  .track{grid-template-columns:1fr;gap:0}
+  .track li{text-align:left;padding:0 0 18px 42px;min-height:46px}
+  .track li::before{left:13px;top:-100%;width:3px;height:100%}
+  .track .dot{left:0;transform:none}
+  .kpis{grid-template-columns:1fr 1fr}
+  .notif-pop{right:8px;left:8px;width:auto;top:100px}
+  .modal-foot .btn{width:100%}
+  .actions .btn{flex:1}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<a class="sr-only" href="#app">Skip to main content</a>
+<header class="topbar" id="topbar"></header>
+<div class="layout" id="layout">
+  <main id="app" tabindex="-1"></main>
+  <aside class="guide" id="guide" aria-label="Prototype guide"></aside>
+</div>
+<div id="modal-root"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* =========================================================
+   CampusFix — Proof of Concept
+   Front-end state only. No backend, no network requests.
+   ========================================================= */
+
+// ---------- Icons ----------
+const ICON = {
+  check:'<polyline points="20 6 9 17 4 12"/>',
+  x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+  camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  left:'<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
+  right:'<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
+  restart:'<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
+  book:'<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  map:'<polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>',
+  alert:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+  layers:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+  users:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  wrench:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  cpu:'<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>',
+  chart:'<line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/>',
+  home:'<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+  chev:'<polyline points="9 18 15 12 9 6"/>',
+  chevup:'<polyline points="18 15 12 9 6 15"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+  eyeoff:'<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>',
+  info:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+  user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'
+};
+const ic = (n, cls) => `<svg class="i ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const LOGO = `<svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><path d="M20.5 5.5a6.5 6.5 0 0 0-8.3 8.3L5 21a2.8 2.8 0 0 0 4 4l7.2-7.2a6.5 6.5 0 0 0 8.3-8.3l-3.9 3.9-3.4-.6-.6-3.4z" fill="#0e3b5c"/><circle cx="24.5" cy="24.5" r="5.5" fill="#c2410c"/><path d="M22 24.6l1.7 1.7 3-3.2" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+// ---------- Reference data (fictional, derived from the Business Plan) ----------
+const CAMPUS = 'Westbrook State University';
+const BUILDINGS = [
+  { id: 'sci',  name: 'Science Hall', num: '8' },
+  { id: 'eng',  name: 'Engineering Annex', num: '17' },
+  { id: 'lib',  name: 'University Library', num: '15' },
+  { id: 'su',   name: 'Student Union', num: '35' },
+  { id: 'palm', name: 'Palm Residence Hall', num: '60' }
+];
+const bName = id => { const b = BUILDINGS.find(x => x.id === id); return b ? `${b.name} (Bldg ${b.num})` : '—'; };
+const bShort = id => { const b = BUILDINGS.find(x => x.id === id); return b ? b.name : '—'; };
+
+const CATEGORIES = {
+  plumbing:   { label: 'Plumbing',       team: 'Plumbing Shop' },
+  electrical: { label: 'Electrical',     team: 'Electrical Shop' },
+  hvac:       { label: 'HVAC',           team: 'HVAC Shop' },
+  structural: { label: 'Structural',     team: 'Carpentry & Structural' },
+  custodial:  { label: 'Custodial',      team: 'Custodial Services' },
+  safety:     { label: 'Safety / Hazard',team: 'EH&S Safety Response' },
+  other:      { label: 'Other',          team: 'Facilities Dispatch' }
+};
+const SEVERITY = { emergency: 'Emergency', urgent: 'Urgent', routine: 'Routine' };
+// SLA targets in minutes: [time-to-acknowledge, time-to-resolve]  (assumed values)
+const SLA = { emergency: [15, 240], urgent: [60, 480], routine: [1440, 7200] };
+const STEPS = [
+  ['submitted', 'Submitted'], ['classified', 'Classified'], ['routed', 'Routed'],
+  ['acknowledged', 'Acknowledged'], ['in_progress', 'In progress'], ['resolved', 'Resolved']
+];
+const stepIdx = s => STEPS.findIndex(x => x[0] === s);
+
+const SCENARIO = {
+  building: 'sci', room: '214', spot: 'Front row, below the whiteboard',
+  desc: 'Water is dripping from a stained ceiling tile above the front row in room 214. A puddle is spreading across the floor toward the wall outlet under the whiteboard.'
+};
+
+// Keyword rules — mirrors the Sprint 1 "stub/rule-based" classifier (Task A-2 / A-3)
+const RULES = {
+  plumbing:   ['water','leak','leaking','drip','dripping','pipe','puddle','flood','toilet','sink','faucet','clog','overflow'],
+  electrical: ['outlet','light','lights','flicker','flickering','power','breaker','switch','wire','wiring'],
+  hvac:       ['hot','cold','heat','heating','ac','air conditioning','cooling','vent','thermostat'],
+  structural: ['crack','ceiling tile','door','window','stair','handrail','floor tile','roof'],
+  custodial:  ['spill','trash','dirty','mess','smell','stain'],
+  safety:     ['smoke','gas','sparks','sparking','exposed wire','fire','injury','hazard']
+};
+
+// ---------- Helpers ----------
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+function fmt(min) {
+  let prefix = '';
+  if (min < 0) { prefix = 'Yesterday '; min += 1440; }
+  const h = Math.floor(min / 60) % 24, m = Math.round(min % 60);
+  const ap = h >= 12 ? 'PM' : 'AM';
+  const hh = ((h + 11) % 12) + 1;
+  return `${prefix}${hh}:${String(m).padStart(2, '0')} ${ap}`;
+}
+function dur(min) {
+  min = Math.round(Math.abs(min));
+  if (min < 60) return `${min} min`;
+  if (min < 1440) { const h = Math.floor(min / 60), m = min % 60; return m ? `${h} h ${m} min` : `${h} h`; }
+  const d = Math.round(min / 1440); return `${d} day${d > 1 ? 's' : ''}`;
+}
+const sevChip = s => `<span class="chip sev-${s}">${s === 'emergency' ? ic('alert') : ''}${SEVERITY[s]}</span>`;
+const catChip = c => `<span class="chip chip-neutral">${CATEGORIES[c].label}</span>`;
+
+function photoSVG(variant, label) {
+  const flip = variant === 1 ? 'transform="translate(320 0) scale(-1 1)"' : '';
+  const stamp = variant === 1 ? '08:14' : variant === 2 ? '08:27' : '08:41';
+  let grid = '';
+  for (let x = 64; x < 320; x += 64) grid += `<line x1="${x}" y1="0" x2="${x}" y2="116" stroke="#c9c2b2" stroke-width="2"/>`;
+  grid += '<line x1="0" y1="40" x2="320" y2="40" stroke="#c9c2b2" stroke-width="2"/><line x1="0" y1="80" x2="320" y2="80" stroke="#c9c2b2" stroke-width="2"/>';
+  const cx = variant === 2 ? 170 : 140;
+  return `<svg viewBox="0 0 320 220" role="img" aria-label="${esc(label || 'Photo of a water-stained ceiling tile dripping onto the floor near a wall outlet')}" preserveAspectRatio="xMidYMid slice">
+  <g ${flip}>
+    <rect width="320" height="220" fill="#cfd6db"/>
+    <rect width="320" height="118" fill="#ebe7dd"/>${grid}
+    <rect x="0" y="114" width="320" height="6" fill="#a9a293"/>
+    <ellipse cx="${cx}" cy="60" rx="54" ry="28" fill="#a8753a" opacity=".32"/>
+    <ellipse cx="${cx + 6}" cy="64" rx="30" ry="15" fill="#83531f" opacity=".38"/>
+    <path d="M${cx + 6} 82 q-6 10 0 14 q6 -4 0 -14z" fill="#4f86b5"/>
+    <path d="M${cx + 6} 118 q-5 8 0 11 q5 -3 0 -11z" fill="#4f86b5" opacity=".9"/>
+    <path d="M${cx + 6} 152 q-4 7 0 9 q4 -2 0 -9z" fill="#4f86b5" opacity=".8"/>
+    <rect x="22" y="132" width="150" height="54" fill="#fbfbf7" stroke="#8f98a0" stroke-width="2"/>
+    <rect x="236" y="156" width="22" height="30" rx="3" fill="#f6f5ef" stroke="#7f878d" stroke-width="2"/>
+    <rect x="242" y="163" width="3" height="7" fill="#4b4f53"/><rect x="249" y="163" width="3" height="7" fill="#4b4f53"/>
+    <rect x="242" y="175" width="3" height="7" fill="#4b4f53"/><rect x="249" y="175" width="3" height="7" fill="#4b4f53"/>
+    <rect x="0" y="196" width="320" height="24" fill="#b7b0a2"/>
+    <ellipse cx="${cx + 20}" cy="206" rx="96" ry="10" fill="#5f93c2" opacity=".6"/>
+  </g>
+  <rect x="252" y="198" width="62" height="17" rx="4" fill="rgba(0,0,0,.45)"/>
+  <text x="283" y="211" text-anchor="middle" font-size="11" font-family="monospace" fill="#fff">${stamp}</text>
+</svg>`;
+}
+function genericPhoto(cat) {
+  const colors = { plumbing: '#cfdde8', electrical: '#f2e6c4', hvac: '#d8e8e3', structural: '#e4ddd2', custodial: '#e6e1ef', safety: '#f3d6d2', other: '#e3e3e3' };
+  const iconName = { plumbing: 'layers', electrical: 'alert', hvac: 'clock', structural: 'home', custodial: 'check', safety: 'shield', other: 'camera' }[cat] || 'camera';
+  return `<svg viewBox="0 0 24 24" role="img" aria-label="${CATEGORIES[cat].label} report photo" preserveAspectRatio="xMidYMid slice"><rect x="-12" y="-4" width="48" height="32" fill="${colors[cat]}"/><g transform="translate(7 5) scale(.42)" fill="none" stroke="#50606f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[iconName]}</g></svg>`;
+}
+
+// ---------- Seed data ----------
+function seedTickets() {
+  const mk = (o) => {
+    const [a, r] = SLA[o.severity];
+    return Object.assign({
+      reporters: 1, photos: 1, escalated: false, resolution: null, extraPhotos: [], team: CATEGORIES[o.category].team,
+      ackDue: o.created + a, resDue: o.created + r,
+      steps: { submitted: o.created, classified: o.created, routed: o.created }
+    }, o);
+  };
+  const t = [
+    mk({ id: 'WO-24817', title: 'Ceiling leak above front row', category: 'plumbing', severity: 'urgent', building: 'sci', room: '214',
+         created: 8 * 60 + 16, status: 'routed', reporters: 2, photos: 2, confidence: 0.91,
+         desc: 'Ceiling tile is soaked and dripping onto the front row seats. Someone put a trash can under it.',
+         audit: [
+           { t: 496, who: 'Reporter A. (student)', text: 'Report submitted with 1 photo' },
+           { t: 496, who: 'Intelligence module', text: 'Classified Plumbing · Urgent (91% confidence)' },
+           { t: 496, who: 'Work-Order Platform', text: 'Routed to Plumbing Shop · SLA clock started' },
+           { t: 509, who: 'Dispatcher K. Moreno', text: 'Confirmed duplicate report; merged 2nd reporter into this work order' }
+         ] }),
+    mk({ id: 'WO-24809', title: 'Restroom sink overflowing, 1st floor', category: 'plumbing', severity: 'urgent', building: 'lib', room: '1st-floor restroom',
+         created: 7 * 60 + 58, status: 'in_progress', confidence: 0.95,
+         desc: 'Sink will not drain and is overflowing onto the floor.',
+         audit: [{ t: 478, who: 'Work-Order Platform', text: 'Routed to Plumbing Shop' }, { t: 489, who: 'L. Ortega', text: 'Acknowledged' }, { t: 505, who: 'L. Ortega', text: 'Work started' }] }),
+    mk({ id: 'WO-24790', title: 'Dripping faucet at hand-wash station', category: 'plumbing', severity: 'routine', building: 'su', room: 'Food court',
+         created: -600, status: 'acknowledged', confidence: 0.88,
+         desc: 'Faucet drips constantly after being turned off.',
+         audit: [{ t: -600, who: 'Work-Order Platform', text: 'Routed to Plumbing Shop' }, { t: -410, who: 'L. Ortega', text: 'Acknowledged; part ordered' }] }),
+    mk({ id: 'WO-24771', title: 'Low pressure at drinking fountain', category: 'plumbing', severity: 'routine', building: 'eng', room: '2nd floor hallway',
+         created: -1300, status: 'routed', confidence: 0.84,
+         desc: 'Fountain only trickles; bottle filler not working.',
+         audit: [{ t: -1300, who: 'Work-Order Platform', text: 'Routed to Plumbing Shop' }] }),
+    mk({ id: 'WO-24702', title: 'Study rooms not cooling (88°F)', category: 'hvac', severity: 'urgent', building: 'lib', room: '3rd-floor study rooms',
+         created: 30, status: 'acknowledged', escalated: true, confidence: 0.93,
+         desc: 'Air conditioning is out across the 3rd-floor group study rooms.',
+         audit: [{ t: 30, who: 'Work-Order Platform', text: 'Routed to HVAC Shop' }, { t: 72, who: 'HVAC Shop', text: 'Acknowledged' },
+                 { t: 511, who: 'Work-Order Platform', text: 'SLA breached (resolve target 8:30 AM) — escalated, supervisor notified' }] }),
+    mk({ id: 'WO-24811', title: 'Hallway light flickering', category: 'electrical', severity: 'routine', building: 'palm', room: '2nd floor, west wing',
+         created: 7 * 60 + 5, status: 'routed', confidence: 0.9, desc: 'Overhead light in the hallway flickers on and off.',
+         audit: [{ t: 425, who: 'Work-Order Platform', text: 'Routed to Electrical Shop' }] }),
+    mk({ id: 'WO-24815', title: 'Spilled drink near east stairs', category: 'custodial', severity: 'routine', building: 'su', room: 'East stairwell',
+         created: 8 * 60 + 2, status: 'in_progress', confidence: 0.86, desc: 'Sticky soda spill across the landing.',
+         audit: [{ t: 482, who: 'Work-Order Platform', text: 'Routed to Custodial Services' }] }),
+    mk({ id: 'WO-24798', title: 'Loose handrail, exterior stairwell', category: 'safety', severity: 'emergency', building: 'eng', room: 'North exterior stairs',
+         created: 7 * 60 + 40, status: 'in_progress', confidence: 0.89, desc: 'Handrail moves several inches when leaned on.',
+         audit: [{ t: 460, who: 'Work-Order Platform', text: 'Routed to EH&S Safety Response' }, { t: 468, who: 'EH&S', text: 'Acknowledged; area taped off' }] })
+  ];
+  t.find(x => x.id === 'WO-24817').extraPhotos = [1, 2];
+  t.find(x => x.id === 'WO-24809').steps.acknowledged = 489;
+  t.find(x => x.id === 'WO-24809').steps.in_progress = 505;
+  t.find(x => x.id === 'WO-24702').steps.acknowledged = 72;
+  return t;
+}
+
+// ---------- State ----------
+const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
+function fresh() {
+  return {
+    signedIn: false, screen: 'signin', role: 'reporter', step: 1, time: 8 * 60 + 42,
+    form: { building: '', room: '', spot: '', photo: null, photoKind: null, photoName: '', desc: '' },
+    errors: {}, analysis: null, decision: null, myTicketId: null, mergeConfirmed: false,
+    tickets: seedTickets(), notifications: [], unread: 0,
+    guideOpen: !isMobile(), guideCollapsed: true, hints: true,
+    techSel: null, resolving: false, resolveForm: { notes: '', cause: '', safe: false }, resolveErr: {},
+    filters: { team: 'all', sev: 'all', sla: 'all' }, escalationHandled: null,
+    modal: null, notifOpen: false, sso: false, pastMine: [], nextId: 24833
+  };
+}
+let S = fresh();
+let timers = [];
+const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
+const ticket = id => S.tickets.find(t => t.id === id);
+const myTicket = () => S.myTicketId ? ticket(S.myTicketId) : null;
+
+function slaState(t) {
+  if (t.status === 'resolved') return { key: 'met', label: t.steps.resolved <= t.resDue ? 'Met' : 'Closed late', cls: 'sla-met' };
+  if (t.escalated && S.escalationHandled !== t.id) return { key: 'breached', label: 'Escalated', cls: 'sla-bad' };
+  const acking = t.status === 'routed';
+  const due = acking ? t.ackDue : t.resDue;
+  const win = acking ? SLA[t.severity][0] : SLA[t.severity][1];
+  const left = due - S.time;
+  if (left < 0) return { key: 'breached', label: 'Overdue', cls: 'sla-bad', left, due, acking, win };
+  if (left < win * 0.4) return { key: 'risk', label: `${dur(left)} left`, cls: 'sla-risk', left, due, acking, win };
+  return { key: 'on', label: `${dur(left)} left`, cls: 'sla-on', left, due, acking, win };
+}
+
+function addAudit(t, who, text) { t.audit.push({ t: S.time, who, text }); }
+function notify(text) { S.notifications.unshift({ t: S.time, text }); S.unread++; }
+function toast(msg) {
+  const box = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `${ic('check')}<span>${msg}</span>`;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 3600);
+}
+
+// ---------- Rule-based classifier (stub Intelligence module) ----------
+function classify(text) {
+  const lower = ' ' + text.toLowerCase().replace(/[^a-z0-9° ]/g, ' ') + ' ';
+  const scores = {}, hits = {};
+  Object.keys(RULES).forEach(cat => {
+    hits[cat] = RULES[cat].filter(w => lower.includes(' ' + w + ' ') || (w.includes(' ') && lower.includes(w)));
+    scores[cat] = hits[cat].length;
+  });
+  let best = 'other', bestScore = 0;
+  Object.keys(scores).forEach(c => { if (scores[c] > bestScore) { best = c; bestScore = scores[c]; } });
+  if (scores.safety > 0 && /smoke|gas|spark|fire|exposed wire/.test(lower)) best = 'safety';
+  let severity = 'routine', reason = 'No hazard indicators found.';
+  const water = scores.plumbing > 0, electric = /outlet|wire|power|electric/.test(lower);
+  if (/smoke|gas|spark|fire|exposed wire|injur|flood/.test(lower)) { severity = 'emergency'; reason = 'Hazard keyword detected (fire, gas, sparks, flooding or injury).'; }
+  else if (water && electric) { severity = 'urgent'; reason = 'Water spreading near an electrical outlet raises the severity to Urgent.'; }
+  else if (/leak|overflow|not cooling|no power|broken lock|88/.test(lower)) { severity = 'urgent'; reason = 'Active leak or loss of a building service.'; }
+  const confidence = best === 'other' ? 0.41 : Math.min(0.96, 0.62 + bestScore * 0.06);
+  const terms = best === 'other' ? [] : hits[best];
+  if (electric && best !== 'electrical') terms.push('outlet');
+  return { category: best, severity, confidence, terms: Array.from(new Set(terms)), reason };
+}
+function findDuplicate(a) {
+  // Same category + same building + open work order in the recent window (FR-5)
+  return S.tickets.find(t => !t.mine && t.status !== 'resolved' && t.category === a.category &&
+    t.building === S.form.building && (S.time - t.created) < 240) || null;
+}
+
+// ---------- Story beats (Prototype Guide) ----------
+const BEATS = [
+  { key: 'signin', title: 'Jordan runs into a problem', short: 'Sign in',
+    why: 'Every reporter is a verified campus member, so CampusFix uses the existing campus single sign-on. There is no new account and no app to install.',
+    next: 'Click “Sign in with Campus SSO”, then continue as Jordan.', reqs: ['FR-2', 'FR-17'], hint: 'sso' },
+  { key: 'home', title: 'Open CampusFix', short: 'Home',
+    why: 'The reporter home puts one job first: report an issue. Below it, “My reports” lets Jordan check status any time instead of calling or emailing Facilities.',
+    next: 'Click “Report an issue”.', reqs: ['FR-1', 'FR-13'], hint: 'report' },
+  { key: 'r1', title: 'Say where it is', short: 'Report: where',
+    why: 'Location drives both the duplicate check (same building, same problem) and the routing rules (which crew covers the building).',
+    next: 'Tap the “Nearby: Science Hall” suggestion (or pick it from the list), confirm room 214, then click Next.', reqs: ['FR-1', 'FR-7'], hint: 'nearby', fill: true },
+  { key: 'r2', title: 'Show and tell', short: 'Report: photo & details',
+    why: 'A photo plus a short description is all the Intelligence module needs. Jordan does not have to know the maintenance category or who to call.',
+    next: 'Add a photo (“Use scenario photo” or upload your own), describe the leak, then click Next.', reqs: ['FR-1', 'NFR-9'], hint: 'samplephoto', fill: true },
+  { key: 'r3', title: 'Review before sending', short: 'Review',
+    why: 'A quick check before submitting cuts down on bad reports. Any section can be edited in one click.',
+    next: 'Click “Submit report”.', reqs: ['FR-1'], hint: 'submit' },
+  { key: 'analyze', title: 'Automatic triage', short: 'Triage & duplicate check',
+    why: 'This replaces the manual dispatcher. The Intelligence module classifies category and severity, then compares the report against open work orders. Two people already reported this leak.',
+    next: 'Wait for the analysis. When the duplicate match appears, choose “Yes, add my report to it”.', reqs: ['FR-3', 'FR-4', 'FR-5', 'FR-14'], hint: 'mergeyes' },
+  { key: 'confirm', title: 'Routed, with an SLA clock', short: 'Confirmation',
+    why: 'Instead of a second ticket, Jordan’s photo joins the existing work order. The crew gets a third angle on the leak, and the SLA clock is already running.',
+    next: 'Click “Track status”.', reqs: ['FR-7', 'FR-11', 'FR-14'], hint: 'track' },
+  { key: 'status', title: 'Track it without calling anyone', short: 'Status tracker',
+    why: 'Jordan can see where the ticket is, who has it and when it is due. This is the visibility the status quo (phone, email, paper) never gave reporters.',
+    next: 'Switch the demo view to “Technician” (top bar) to see the other side.', reqs: ['FR-13', 'FR-11', 'FR-16'], hint: 'role-tech', go: 'tech' },
+  { key: 'tech', title: 'The technician’s side', short: 'Technician queue',
+    why: 'Luis, a plumbing technician, sees a queue sorted by severity and age. Reporter identities are hidden, and only the operational details are shown.',
+    next: '', reqs: ['FR-9', 'FR-10', 'NFR-8'], hint: 'techaction' },
+  { key: 'dashboard', title: 'The manager’s view', short: 'SLA dashboard',
+    why: 'The Facilities Manager sees open and overdue work, SLA compliance and load by team in one place. A breached ticket escalates automatically and waits here for a decision.',
+    next: 'Review the escalated WO-24702 and choose an action. Then switch back to “Reporter”.', reqs: ['FR-15', 'FR-12', 'FR-8'], hint: 'escalation', go: 'reporter' },
+  { key: 'done', title: 'Outcome: fixed and closed', short: 'Resolved',
+    why: 'Jordan gets an update when the leak is fixed and can read the resolution note. It took one report, no phone calls and no duplicate ticket, and the fix landed within the SLA.',
+    next: 'That’s the full story. Use “Restart demo” to run it again, or try the other branch: “No, this is a different issue”.', reqs: ['FR-13', 'FR-16'], hint: 'restart' }
+];
+function currentBeat() {
+  const t = myTicket();
+  switch (S.screen) {
+    case 'signin': return 0;
+    case 'home': return t ? (t.status === 'resolved' ? 10 : 7) : 1;
+    case 'report': return 1 + S.step;
+    case 'analyze': return 5;
+    case 'confirm': return 6;
+    case 'status': return t && t.status === 'resolved' ? 10 : 7;
+    case 'tech': return 8;
+    case 'dashboard': return 9;
+  }
+  return 0;
+}
+function techNext() {
+  const t = myTicket();
+  if (!t) return 'Select a work order in the queue to see its details.';
+  if (S.techSel !== t.id) return `Select ${t.id} (top of the queue) to open it.`;
+  if (t.status === 'routed') return 'Click “Acknowledge”. That stops the time-to-acknowledge clock.';
+  if (t.status === 'acknowledged') return 'Click “Start work”.';
+  if (t.status === 'in_progress') return 'Click “Mark resolved”, add a resolution note, then confirm.';
+  return 'Done! Switch the demo view to “Manager” to see the SLA dashboard.';
+}
+
+// ---------- Rendering ----------
+const app = document.getElementById('app');
+let lastKey = '';
+
+function renderTop() {
+  const people = {
+    reporter: { n: 'Jordan Reyes', r: 'Student', a: 'JR', c: '' },
+    tech: { n: 'Luis Ortega', r: 'Technician', a: 'LO', c: 'alt' },
+    manager: { n: 'Dana Whitfield', r: 'Facilities Manager', a: 'DW', c: 'alt2' }
+  }[S.role];
+  const roleBtn = (r, label, icon) => `<button id="role-${r}" data-action="role" data-role="${r}" aria-pressed="${S.role === r}" data-hint="role-${r}">${ic(icon)}${label}</button>`;
+  const APP_NAME = { reporter: 'Reporter Portal', tech: 'Technician App', manager: 'Facilities Dashboard' };
+  document.getElementById('topbar').innerHTML = `<div class="topbar-inner">
+    <button class="logo" type="button" data-action="homeRole" aria-label="CampusFix home — ${S.signedIn ? APP_NAME[S.role] : 'sign in'}"><span class="logo-mark">${LOGO}</span><span>CampusFix<small>${S.signedIn ? APP_NAME[S.role] : CAMPUS}</small></span></button>
+    <div class="demo-roles" role="group" aria-label="Demo view: switch user role">
+      <span class="demo-label">Demo view</span>
+      <div class="seg">${roleBtn('reporter', 'Reporter', 'user')}${roleBtn('tech', 'Technician', 'wrench')}${roleBtn('manager', 'Manager', 'chart')}</div>
+    </div>
+    <div class="top-tools">
+      ${S.role === 'reporter' && S.signedIn ? `<button class="tool-btn" id="bell" data-action="notifs" aria-label="Notifications${S.unread ? `, ${S.unread} unread` : ''}" aria-expanded="${S.notifOpen}">${ic('bell')}${S.unread ? `<span class="badge-dot">${S.unread}</span>` : ''}</button>` : ''}
+      <button class="tool-btn" id="flowbtn" data-action="flow" aria-label="Screen flow overview">${ic('map')}<span class="tl">Flow</span></button>
+      <button class="tool-btn" id="guidebtn" data-action="guide" aria-pressed="${S.guideOpen}" aria-label="Prototype guide">${ic('book')}<span class="tl">Guide</span></button>
+      <button class="tool-btn" id="restartbtn" data-action="askRestart" aria-label="Restart demo" data-hint="restart">${ic('restart')}<span class="tl">Restart</span></button>
+    </div>
+    ${S.signedIn ? `<div class="userchip"><span class="clockchip" title="Simulated time">${ic('clock')} Mon ${fmt(S.time)}</span><span class="avatar ${people.c}">${people.a}</span><span class="uname">${people.n}<br><span class="xs" style="opacity:.8">${people.r}</span></span></div>` : ''}
+  </div>
+  ${S.notifOpen ? renderNotifs() : ''}`;
+}
+function renderNotifs() {
+  return `<div class="notif-pop" role="dialog" aria-label="Notifications">
+    <h2>Notifications</h2>
+    ${S.notifications.length ? S.notifications.map(n => `<div class="notif">${ic('bell')}<div>${n.text}<time>${fmt(n.t)}</time></div></div>`).join('')
+      : `<div class="empty small">No notifications yet. You'll see an update here when your report changes status.</div>`}
+  </div>`;
+}
+
+// --- Screens ---
+const V = {};
+
+V.signin = () => `<section class="screen signin">
+  <div class="hero">
+    <div class="eyebrow">Campus facilities, fixed faster</div>
+    <h1 tabindex="-1">See it. Snap it. <span style="color:var(--accent)">CampusFix</span> it.</h1>
+    <p class="lede">Report a broken light, a leak or a safety hazard in under a minute. CampusFix triages it automatically, spots duplicates, and sends it straight to the right maintenance crew. You can follow it until it's fixed.</p>
+    <ul class="value-list">
+      <li><span class="vi">${ic('camera')}</span><div><b>Photo + a sentence</b><br><span class="muted small">No forms full of codes. Works in any browser, no app install.</span></div></li>
+      <li><span class="vi">${ic('cpu')}</span><div><b>Automatic triage</b><br><span class="muted small">Category, severity and duplicate check happen instantly.</span></div></li>
+      <li><span class="vi">${ic('clock')}</span><div><b>Visible SLA clock</b><br><span class="muted small">Know who has it and when it's due.</span></div></li>
+    </ul>
+  </div>
+  <div class="card signin-card">
+    <h2>Sign in</h2>
+    <p class="muted small" style="margin-top:4px">Use your ${CAMPUS} account. Students, faculty and staff can all report issues.</p>
+    <div style="margin-top:20px">
+      <button class="btn btn-primary btn-lg" id="ssobtn" data-action="sso" data-hint="sso">${ic('shield')} Sign in with Campus SSO</button>
+    </div>
+    <div class="divider">Prototype note</div>
+    <div class="notice notice-info">${ic('info')}<span>Sign-in is simulated. No credentials are requested or collected, and nothing leaves this page.</span></div>
+  </div>
+</section>`;
+
+V.home = () => {
+  const t = myTicket();
+  const past = `<button class="ticket-row" data-action="pastReport" id="past-row">
+      <span class="thumb">${genericPhoto('electrical')}</span>
+      <span class="t-main"><span class="t-title">Flickering light over study carrel</span><span class="muted small">WO-23950 · University Library · Sep 14</span></span>
+      <span class="chip sla-met">Resolved</span>${ic('chev')}</button>`;
+  const mine = t ? `<button class="ticket-row" data-action="go" data-to="status" id="my-row" data-hint="myrow">
+      <span class="thumb">${S.form.photoKind === 'upload' ? `<img src="${S.form.photo}" alt="Your photo">` : photoSVG(0)}</span>
+      <span class="t-main"><span class="t-title">${esc(t.title)}</span><span class="muted small"><span class="mono">${t.id}</span> · ${bShort(t.building)} ${esc(t.room)} · Today</span></span>
+      ${statusChip(t)}${ic('chev')}</button>` : '';
+  return `<section class="screen narrow">
+    <div class="eyebrow">Monday, September 28</div>
+    <h1 tabindex="-1">Hi, Jordan</h1>
+    <p class="lede">Spotted something broken on campus? Report it, and we'll get it to the right crew.</p>
+    <div class="cta-card">
+      <div><h2 style="font-size:1.25rem">Report a facilities issue</h2><p>Leaks, lights, heating and cooling, doors, spills, hazards.</p></div>
+      <button class="btn btn-accent btn-lg" id="startbtn" data-action="startReport" data-hint="report">${ic('plus')} Report an issue</button>
+    </div>
+    <div class="section-head"><h2>My reports</h2><span class="muted small">${t ? '1 active' : 'No active reports'}</span></div>
+    ${t ? mine : `<div class="empty">You have no open reports right now.</div>`}
+    <div class="section-head"><h2>Earlier</h2></div>
+    ${S.pastMine.map(id => { const p = ticket(id); return `<button class="ticket-row" data-action="woDetail" data-id="${p.id}" id="past-${p.id}"><span class="thumb">${genericPhoto(p.category)}</span><span class="t-main"><span class="t-title">${esc(p.title)}</span><span class="muted small"><span class="mono">${p.id}</span> · ${bShort(p.building)} · Today</span></span>${statusChip(p)}${ic('chev')}</button>`; }).join('')}
+    ${past}
+    <div class="section-head"><h2>How CampusFix works</h2></div>
+    <div class="how">
+      <div><span class="n">1</span><b>Snap &amp; describe</b><span class="muted small">A photo and a sentence or two.</span></div>
+      <div><span class="n">2</span><b>Auto-triaged</b><span class="muted small">Classified, checked for duplicates, routed.</span></div>
+      <div><span class="n">3</span><b>Track to fixed</b><span class="muted small">Live status and an SLA clock.</span></div>
+    </div>
+  </section>`;
+};
+
+function statusChip(t) {
+  const map = { routed: ['Routed', 'chip-neutral'], acknowledged: ['Acknowledged', 'chip-neutral'], in_progress: ['In progress', 'sla-risk'], resolved: ['Resolved', 'sla-on'] };
+  const [l, c] = map[t.status] || ['Submitted', 'chip-plain'];
+  return `<span class="chip ${c}">${l}</span>`;
+}
+
+function stepper() {
+  const names = ['Location', 'Photo & details', 'Review'];
+  return `<ol class="stepper" aria-label="Report progress">${names.map((n, i) => `<li class="${i + 1 < S.step ? 'done' : i + 1 === S.step ? 'now' : ''}" ${i + 1 === S.step ? 'aria-current="step"' : ''}>${n}</li>`).join('')}</ol>`;
+}
+const errMsg = k => S.errors[k] ? `<div class="err" id="err-${k}">${ic('alert')}${S.errors[k]}</div>` : '';
+
+V.report = () => {
+  const f = S.form;
+  let body = '';
+  if (S.step === 1) {
+    body = `<h1 tabindex="-1">Where is the problem?</h1>
+    <p class="lede" style="margin-bottom:18px">Location helps us send the right crew and check whether someone already reported it.</p>
+    <div class="quickpick">
+      <button class="qp" id="nearby" data-action="nearby" data-hint="nearby">${ic('pin')}<span>Nearby: Science Hall (Bldg 8)<small>Based on your location · simulated</small></span></button>
+    </div>
+    <label class="field"><span class="label">Building</span>
+      <select class="select ${S.errors.building ? 'invalid' : ''}" id="f-building" data-field="building" aria-describedby="err-building" ${S.errors.building ? 'aria-invalid="true"' : ''}>
+        <option value="">Choose a building…</option>
+        ${BUILDINGS.map(b => `<option value="${b.id}" ${f.building === b.id ? 'selected' : ''}>${b.name} (Bldg ${b.num})</option>`).join('')}
+      </select>${errMsg('building')}</label>
+    <label class="field"><span class="label">Room or area</span>
+      <input class="input ${S.errors.room ? 'invalid' : ''}" id="f-room" data-field="room" value="${esc(f.room)}" placeholder="e.g. 214, 2nd-floor restroom, north stairwell" autocomplete="off" aria-describedby="err-room" ${S.errors.room ? 'aria-invalid="true"' : ''}>${errMsg('room')}</label>
+    <label class="field"><span class="label">Where exactly? <span class="opt">(optional)</span></span>
+      <input class="input" id="f-spot" data-field="spot" value="${esc(f.spot)}" placeholder="e.g. above the front row, near the east door" autocomplete="off"></label>`;
+  } else if (S.step === 2) {
+    const photo = f.photo
+      ? `<div class="photo-frame">${f.photoKind === 'upload' ? `<img src="${f.photo}" alt="Your uploaded photo: ${esc(f.photoName)}">` : photoSVG(0)}
+          <div class="photo-tools"><button class="btn btn-ghost" id="replacephoto" data-action="pickFile">${ic('camera')} Replace</button><button class="btn btn-ghost" id="rmphoto" data-action="removePhoto">${ic('x')} Remove</button></div></div>`
+      : `<div class="drop ${S.errors.photo ? 'invalid' : ''}">
+          <div style="color:var(--accent);margin-bottom:6px">${ic('camera', 'lg')}</div>
+          <b>Add a photo of the problem</b>
+          <p class="muted small" style="margin:4px 0 14px">A clear photo helps the crew bring the right parts. JPG or PNG, up to 10 MB.</p>
+          <div class="row"><button class="btn btn-primary" id="uploadlbl" data-action="pickFile">${ic('upload')} Take or upload photo</button>
+          <button class="btn btn-ghost" id="samplephoto" data-action="samplePhoto" data-hint="samplephoto">Use scenario photo</button></div>
+        </div>`;
+    body = `<h1 tabindex="-1">What's wrong?</h1>
+    <p class="lede" style="margin-bottom:18px">${bName(f.building)} · ${esc(f.room)}</p>
+    <div class="field"><span class="label" id="photo-label">Photo</span>
+      <input type="file" accept="image/*" id="f-file" hidden data-action-change="file">
+      ${photo}${errMsg('photo')}</div>
+    <label class="field"><span class="label">Describe the problem <span class="counter" id="desc-count">${f.desc.length}/500</span></span>
+      <textarea class="textarea ${S.errors.desc ? 'invalid' : ''}" id="f-desc" data-field="desc" maxlength="500" placeholder="What do you see? Is it getting worse? Anything nearby at risk?" aria-describedby="desc-hint err-desc" ${S.errors.desc ? 'aria-invalid="true"' : ''}>${esc(f.desc)}</textarea>
+      <div class="hint-text" id="desc-hint">You don't need to pick a category. CampusFix works that out for you.</div>${errMsg('desc')}</label>
+    <div class="notice notice-warn" style="margin-top:18px">${ic('alert')}<span><b>Emergency?</b> For fire, a gas smell or an injury, call 911 first, then report it here.</span></div>`;
+  } else {
+    body = `<h1 tabindex="-1">Review your report</h1>
+    <p class="lede" style="margin-bottom:18px">Check the details, then send it.</p>
+    <div class="card">
+      <div class="photo-frame" style="margin-bottom:16px">${f.photoKind === 'upload' ? `<img src="${f.photo}" alt="Your uploaded photo">` : photoSVG(0)}</div>
+      <dl class="kv">
+        <dt>Location</dt><dd><b>${bName(f.building)}</b><br>Room ${esc(f.room)}${f.spot ? ` · ${esc(f.spot)}` : ''}</dd><dd><button class="btn-link" id="edit1" data-action="toStep" data-step="1">${ic('edit')}Edit</button></dd>
+        <dt>Description</dt><dd>${esc(f.desc)}</dd><dd><button class="btn-link" id="edit2" data-action="toStep" data-step="2">${ic('edit')}Edit</button></dd>
+        <dt>Reported by</dt><dd>Jordan Reyes<br><span class="muted small">Your name is only visible to dispatchers, not technicians.</span></dd><dd></dd>
+      </dl>
+    </div>`;
+  }
+  const nextLabel = S.step === 3 ? `${ic('check')} Submit report` : `Next ${ic('right')}`;
+  return `<section class="screen narrow">
+    <button class="back" id="backbtn" data-action="reportBack">${ic('left')} ${S.step === 1 ? 'Cancel' : 'Back'}</button>
+    <div class="eyebrow">New report · Step ${S.step} of 3</div>
+    ${stepper()}
+    ${body}
+    <div class="actions">
+      <button class="btn btn-ghost" id="backbtn2" data-action="reportBack">${S.step === 1 ? 'Cancel' : `${ic('left')} Back`}</button>
+      <button class="btn ${S.step === 3 ? 'btn-accent' : 'btn-primary'}" id="nextbtn" data-action="reportNext" data-hint="${S.step === 3 ? 'submit' : 'next'}">${nextLabel}</button>
+    </div>
+  </section>`;
+};
+
+V.analyze = () => {
+  const a = S.analysis;
+  const phases = [
+    ['Uploading photo securely', 'Platform'],
+    ['Classifying the issue', 'Intelligence'],
+    ['Scoring severity', 'Intelligence'],
+    ['Checking open work orders for duplicates', 'Intelligence']
+  ];
+  const list = phases.map((p, i) => {
+    const st = a.phase > i ? 'done' : a.phase === i ? 'active' : 'pending';
+    return `<li class="${st}"><span class="pstate">${st === 'done' ? ic('check') : ''}</span><span>${p[0]}${st === 'active' ? '…' : ''}</span><span class="mod">${p[1]}</span></li>`;
+  }).join('');
+  const done = a.phase >= 4;
+  const highlighted = done ? esc(S.form.desc).replace(new RegExp('\\b(' + a.terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'gi'), m => a.terms.length ? `<mark>${m}</mark>` : m) : '';
+  const dup = a.dup ? ticket(a.dup) : null;
+  let after = '';
+  if (done) {
+    after = `<div class="card" style="margin-top:16px">
+      <h2>Triage result</h2>
+      <div class="result-grid">
+        <div><span class="muted small">Category</span><div class="big">${CATEGORIES[a.category].label}</div>
+          <div class="meter" style="margin-top:8px" role="img" aria-label="Confidence ${Math.round(a.confidence * 100)} percent"><span style="width:${Math.round(a.confidence * 100)}%"></span></div>
+          <span class="xs muted">${Math.round(a.confidence * 100)}% confidence</span></div>
+        <div><span class="muted small">Severity</span><div class="big">${sevChip(a.severity)}</div><span class="xs muted" style="display:block;margin-top:8px">${a.reason}</span></div>
+      </div>
+      ${a.terms.length ? `<p class="small muted" style="margin-bottom:6px">What the classifier picked up on:</p><p class="small" style="background:var(--surface-2);padding:10px;border-radius:8px">${highlighted}</p>` : `<div class="notice notice-info">${ic('info')}<span>Low confidence. A dispatcher will review the category and assign a team by hand.</span></div>`}
+    </div>
+    ${dup && !S.decision ? `<div class="notice notice-warn" style="margin-top:16px">${ic('layers')}<span style="flex:1"><b>Possible duplicate found:</b> <span class="mono">${dup.id}</span> · ${esc(dup.title)}</span><button class="btn btn-primary" id="reviewdup" data-action="openDup" data-hint="mergeyes">Review match</button></div>` : ''}
+    ${!dup ? `<div class="notice notice-ok" style="margin-top:16px">${ic('check')}<span>No matching open work orders. This is a new issue.</span></div>
+      <div class="actions"><span></span><button class="btn btn-accent" id="createwo" data-action="createNew" data-hint="mergeyes">Create work order ${ic('right')}</button></div>` : ''}`;
+  }
+  return `<section class="screen narrow">
+    <div class="eyebrow">Report sent · ${fmt(S.time)}</div>
+    <h1 tabindex="-1">${done ? 'Here’s what we found' : 'Analyzing your report…'}</h1>
+    <p class="lede" style="margin-bottom:18px">${done ? 'CampusFix triaged your report automatically. No dispatcher had to read it first.' : 'This usually takes a couple of seconds.'}</p>
+    <div class="card" aria-live="polite"><ul class="pipeline">${list}</ul></div>
+    ${after}
+  </section>`;
+};
+
+V.confirm = () => {
+  const t = myTicket();
+  const merged = S.decision === 'merged';
+  const routedHuman = t.category === 'other';
+  return `<section class="screen narrow">
+    <div class="success-icon">${ic('check', 'lg')}</div>
+    <div class="eyebrow">${merged ? 'Added to an existing work order' : 'Work order created'}</div>
+    <h1 tabindex="-1">${merged ? 'Thanks, you’re on the same ticket' : 'Your report is on its way'}</h1>
+    <p class="lede" style="margin-bottom:20px">${merged
+      ? `Two people already reported this leak, so your photo went onto <b class="mono">${t.id}</b> instead of a new ticket. The crew now has ${t.photos} photos from different angles.`
+      : routedHuman ? 'We couldn’t confidently pick a crew, so a dispatcher will assign it by hand shortly.' : `It went straight to the <b>${t.team}</b>, and the SLA clock has started.`}</p>
+    <div class="slip">
+      <div class="slip-head">${ic('wrench', 'lg')}<div><div class="xs" style="opacity:.8;text-transform:uppercase;letter-spacing:.08em">Work order</div><div class="wo">${t.id}</div></div><span class="spacer"></span>${sevChip(t.severity)}</div>
+      <div class="slip-body">
+        <dl class="slip-grid">
+          <div><dt>Issue</dt><dd>${esc(t.title)}</dd></div>
+          <div><dt>Location</dt><dd>${bShort(t.building)} · ${esc(t.room)}</dd></div>
+          <div><dt>Category</dt><dd>${CATEGORIES[t.category].label}</dd></div>
+          <div><dt>Assigned to</dt><dd>${routedHuman ? 'Awaiting dispatcher' : t.team}</dd></div>
+        </dl>
+      </div>
+      <div class="slip-perf" aria-hidden="true"></div>
+      <div class="slip-body">
+        <dl class="slip-grid">
+          <div><dt>Acknowledge by</dt><dd>${fmt(t.ackDue)} <span class="muted small">(${dur(SLA[t.severity][0])} target)</span></dd></div>
+          <div><dt>Resolve by</dt><dd>${fmt(t.resDue)} <span class="muted small">(${dur(SLA[t.severity][1])} target)</span></dd></div>
+          <div><dt>Reporters</dt><dd>${t.reporters} ${merged ? '<span class="muted small">(including you)</span>' : ''}</dd></div>
+          <div><dt>${merged ? 'Merge status' : 'Status'}</dt><dd>${merged ? (S.mergeConfirmed ? `<span class="chip sla-on">${ic('check')}Confirmed by dispatcher</span>` : `<span class="chip sla-risk"><span class="spinner dark" style="width:12px;height:12px"></span>Awaiting dispatcher confirmation</span>`) : statusChip(t)}</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="notice notice-info" style="margin-top:16px">${ic('bell')}<span>We'll send you an in-app notification every time the status changes.</span></div>
+    <div class="actions">
+      <button class="btn btn-ghost" id="homebtn" data-action="go" data-to="home">${ic('home')} Back to home</button>
+      <button class="btn btn-primary" id="trackbtn" data-action="go" data-to="status" data-hint="track">Track status ${ic('right')}</button>
+    </div>
+  </section>`;
+};
+
+V.status = () => {
+  const t = myTicket();
+  const idx = stepIdx(t.status);
+  const merged = S.decision === 'merged';
+  const mySubmit = S.analysis ? S.analysis.at : S.time;
+  const times = Object.assign({}, t.steps, { submitted: mySubmit, classified: mySubmit }, merged ? { routed: mySubmit + 1 } : {});
+  const track = STEPS.map(([k, l], i) => `<li class="${i < idx || (i === idx && k === 'resolved') ? 'done' : i === idx ? 'now' : ''}" ${i === idx ? 'aria-current="step"' : ''}>
+      <span class="dot">${i < idx || (k === 'resolved' && idx === 5) ? ic('check') : ''}</span><b>${l}</b>${times[k] != null && i <= idx ? `<span class="xs">${fmt(times[k])}</span>` : ''}</li>`).join('');
+  const sla = slaState(t);
+  let slaCard;
+  if (t.status === 'resolved') {
+    slaCard = `<div class="sla-box"><div class="sla-ring" style="--p:100;--c:var(--ok)"><span>${ic('check')}</span></div><div><b>Resolved within SLA</b><p class="small muted">Fixed at ${fmt(t.steps.resolved)}; the target was ${fmt(t.resDue)}.</p></div></div>`;
+  } else {
+    const pct = Math.max(4, Math.min(100, Math.round(100 * sla.left / sla.win)));
+    const color = sla.key === 'on' ? 'var(--ok)' : sla.key === 'risk' ? '#d97706' : 'var(--bad)';
+    slaCard = `<div class="sla-box"><div class="sla-ring" style="--p:${pct};--c:${color}" role="img" aria-label="${sla.left < 0 ? dur(sla.left) + ' overdue' : dur(sla.left) + ' remaining'}"><span>${sla.left < 0 ? 'Over-<br>due' : dur(sla.left).replace(' ', '<br>')}</span></div>
+      <div><b>${sla.acking ? 'Waiting for the crew to acknowledge' : 'Crew is working on it'}</b>
+      <p class="small muted">${sla.acking ? 'Acknowledge' : 'Resolve'} target: <b>${fmt(sla.due)}</b> (${SEVERITY[t.severity].toLowerCase()} tier). If it's missed, the ticket escalates to a supervisor automatically.</p></div></div>`;
+  }
+  const photos = [photoSVG(0), ...(merged ? t.extraPhotos.map(v => photoSVG(v, 'Another reporter’s photo of the same leak')) : [])];
+  if (S.form.photoKind === 'upload') photos[0] = `<img src="${S.form.photo}" alt="Your photo">`;
+  const visibleAudit = t.audit.slice().reverse();
+  return `<section class="screen" style="max-width:960px;margin:0 auto">
+    <button class="back" id="backhome" data-action="go" data-to="home">${ic('left')} My reports</button>
+    <div class="status-head">
+      <div style="flex:1;min-width:240px">
+        <div class="eyebrow"><span class="mono">${t.id}</span></div>
+        <h1 tabindex="-1">${esc(t.title)}</h1>
+        <p class="muted" style="margin-top:6px">${bName(t.building)} · ${esc(t.room)}</p>
+      </div>
+      <div class="row">${sevChip(t.severity)}${catChip(t.category)}${statusChip(t)}</div>
+    </div>
+    ${t.status === 'resolved' ? `<div class="resolved-banner" style="margin-top:18px"><div class="success-icon">${ic('check')}</div><div><h2>Fixed. Thanks for reporting it, Jordan.</h2>
+      <p style="margin-top:4px"><b>Resolution note from ${esc(t.team)}:</b> ${esc(t.resolution.notes)}</p>
+      <p class="small muted" style="margin-top:4px">Cause: ${esc(t.resolution.cause)} · Resolved ${fmt(t.steps.resolved)} · Work order closed and all ${t.reporters} reporters notified.</p></div></div>` : ''}
+    <div class="card" style="margin-top:18px"><h2 class="sr-only">Progress</h2><ol class="track">${track}</ol></div>
+    <div class="two-col" style="margin-top:16px">
+      <div class="stack">
+        <div class="card"><h2>Service-level clock</h2>${slaCard}</div>
+        <div class="card"><h2>Activity history</h2><ul class="history">${visibleAudit.map(e => `<li><time>${fmt(e.t)}</time><div>${esc(e.text)}<div class="who">${esc(e.who)}</div></div></li>`).join('')}</ul></div>
+      </div>
+      <div class="stack">
+        <div class="card"><h2>Assigned crew</h2><p><b>${t.category === 'other' ? 'Facilities Dispatch' : esc(t.team)}</b></p><p class="small muted">${t.status === 'routed' ? 'Queued for a technician' : 'Technician assigned'}</p></div>
+        <div class="card"><h2>Photos</h2><div class="photo-strip">${photos.map(p => `<span class="thumb">${p}</span>`).join('')}</div>
+          ${merged ? `<p class="small muted" style="margin-top:10px">${ic('users')} ${t.reporters} people reported this. Other reporters' identities are kept private.</p>` : ''}</div>
+        ${t.status !== 'resolved' ? `<div class="notice notice-info">${ic('info')}<span>Nothing to do right now. We'll notify you when the crew picks it up.</span></div>` : `<button class="btn btn-ghost btn-block" id="newreport" data-action="startReport">${ic('plus')} Report something else</button>`}
+      </div>
+    </div>
+  </section>`;
+};
+
+function sortQueue(list) {
+  const sev = { emergency: 0, urgent: 1, routine: 2 };
+  return list.slice().sort((a, b) => (sev[a.severity] - sev[b.severity]) || (a.created - b.created));
+}
+V.tech = () => {
+  const mine = myTicket();
+  const team = mine ? mine.team : 'Plumbing Shop';
+  const all = S.tickets.filter(t => t.team === team || (t.category === 'plumbing' && team === 'Plumbing Shop'));
+  const open = sortQueue(all.filter(t => t.status !== 'resolved'));
+  const closed = all.filter(t => t.status === 'resolved');
+  const sel = S.techSel ? ticket(S.techSel) : null;
+  const item = t => {
+    const s = slaState(t);
+    return `<button class="qitem" id="q-${t.id}" data-action="techSelect" data-id="${t.id}" aria-current="${S.techSel === t.id}" ${mine && t.id === mine.id && S.techSel !== t.id ? 'data-hint="techaction"' : ''}>
+      <span class="qbar ${t.severity}"></span>
+      <span style="flex:1;min-width:0"><span class="t-title">${esc(t.title)}</span>
+        <span class="meta"><span class="mono">${t.id}</span><span>${bShort(t.building)} · ${esc(t.room)}</span></span>
+        <span class="meta">${sevChip(t.severity)}<span class="chip ${s.cls}">${ic('clock')}${t.status === 'routed' ? 'Ack: ' : ''}${s.label}</span>${t.reporters > 1 ? `<span>${ic('users')} ${t.reporters}</span>` : ''}${statusChip(t)}</span></span>
+    </button>`;
+  };
+  let detail = `<div class="card empty" style="padding:40px">${ic('wrench', 'lg')}<p style="margin-top:8px">Select a work order to see details and update its status.</p></div>`;
+  if (sel) {
+    const s = slaState(sel);
+    const photos = sel.extraPhotos.length || sel.mine ? [sel.id === S.myTicketId && S.form.photoKind === 'upload' ? `<img src="${S.form.photo}" alt="Reporter photo">` : photoSVG(0), ...sel.extraPhotos.map(v => photoSVG(v))] : [genericPhoto(sel.category)];
+    let control = '';
+    if (sel.status === 'routed') control = `<button class="btn btn-primary" id="ackbtn" data-action="techAdvance" data-hint="techaction">${ic('check')} Acknowledge</button><span class="small muted">Stops the acknowledge clock (${s.label}).</span>`;
+    else if (sel.status === 'acknowledged') control = `<button class="btn btn-primary" id="startwork" data-action="techAdvance" data-hint="techaction">${ic('wrench')} Start work</button><span class="small muted">Lets reporters know a technician is on site.</span>`;
+    else if (sel.status === 'in_progress' && !S.resolving) control = `<button class="btn btn-accent" id="resolvebtn" data-action="techResolveOpen" data-hint="techaction">${ic('check')} Mark resolved</button><span class="small muted">You'll add a short resolution note.</span>`;
+    else if (sel.status === 'resolved') control = `<span class="chip sla-on">${ic('check')} Resolved ${fmt(sel.steps.resolved)}</span><span class="small muted">Reporters were notified automatically.</span>`;
+    const rf = S.resolveForm, re = S.resolveErr;
+    const resolveForm = S.resolving && sel.status === 'in_progress' ? `<form class="card flat" id="resolveForm" style="margin-top:12px;background:var(--surface-2)" novalidate>
+        <h3 style="margin-bottom:12px">Resolution details</h3>
+        <label class="field"><span class="label">Cause</span>
+          <select class="select ${re.cause ? 'invalid' : ''}" id="r-cause" data-rfield="cause" aria-describedby="rerr-cause">
+            <option value="">Select a cause…</option>
+            ${['Roof drain backup above ceiling', 'Leaking supply line', 'Condensation from HVAC duct', 'Other'].map(c => `<option ${rf.cause === c ? 'selected' : ''}>${c}</option>`).join('')}
+          </select>${re.cause ? `<div class="err" id="rerr-cause">${ic('alert')}${re.cause}</div>` : ''}</label>
+        <label class="field"><span class="label">Resolution note <span class="opt">(shared with reporters)</span></span>
+          <textarea class="textarea ${re.notes ? 'invalid' : ''}" id="r-notes" data-rfield="notes" style="min-height:90px" placeholder="What did you fix?" aria-describedby="rerr-notes">${esc(rf.notes)}</textarea>
+          ${re.notes ? `<div class="err" id="rerr-notes">${ic('alert')}${re.notes}</div>` : ''}
+          <button type="button" class="btn-link small" id="r-suggest" data-action="suggestNote">Insert scenario note</button></label>
+        <label class="toggle" style="margin-top:12px"><input type="checkbox" id="r-safe" data-rfield="safe" ${rf.safe ? 'checked' : ''}> Area dried, ceiling tile replaced, safe to use</label>
+        <div class="row" style="margin-top:16px"><button type="button" class="btn btn-ghost" id="r-cancel" data-action="techResolveCancel">Cancel</button><button type="submit" class="btn btn-accent" id="r-submit" data-hint="techaction">${ic('check')} Confirm resolved</button></div>
+      </form>` : '';
+    detail = `<div class="card detail" id="detail">
+      <div class="row"><span class="mono muted">${sel.id}</span><span class="spacer"></span>${sevChip(sel.severity)}${catChip(sel.category)}</div>
+      <h2 style="font-size:1.35rem;margin:8px 0 4px">${esc(sel.title)}</h2>
+      <p class="muted">${bName(sel.building)} · ${esc(sel.room)}</p>
+      <div class="photo-strip" style="margin:14px 0">${photos.map(p => `<span class="thumb">${p}</span>`).join('')}</div>
+      <p>${esc(sel.desc)}</p>
+      <div class="pii" style="margin-top:12px">${ic('eyeoff')}<span>${sel.reporters} reporter${sel.reporters > 1 ? 's' : ''} · names and contact details hidden from technicians</span></div>
+      <dl class="slip-grid" style="margin-top:14px">
+        <div><dt>Acknowledge by</dt><dd>${fmt(sel.ackDue)}</dd></div>
+        <div><dt>Resolve by</dt><dd>${fmt(sel.resDue)}</dd></div>
+      </dl>
+      <h3 style="margin:18px 0 8px">Update status</h3>
+      <div class="statusbar">${control}</div>
+      ${resolveForm}
+      <h3 style="margin:18px 0 4px">History</h3>
+      <ul class="history">${sel.audit.slice().reverse().map(e => `<li><time>${fmt(e.t)}</time><div>${esc(e.text)}<div class="who">${esc(e.who)}</div></div></li>`).join('')}</ul>
+    </div>`;
+  }
+  return `<section class="screen wide">
+    <div class="staff-head"><div><div class="eyebrow">Technician App</div><h1 tabindex="-1">My queue: ${esc(team)}</h1>
+      <p class="muted">Luis Ortega · sorted by severity, then age · ${open.length} open</p></div></div>
+    <div class="queue-grid">
+      <div class="qlist" aria-label="Assigned work orders">
+        ${open.length ? open.map(item).join('') : `<div class="empty">Your queue is clear.</div>`}
+        ${closed.length ? `<div class="qgroup">Resolved today</div>${closed.map(item).join('')}` : ''}
+      </div>
+      <div>${detail}</div>
+    </div>
+  </section>`;
+};
+
+V.dashboard = () => {
+  const mine = myTicket();
+  const newTicket = mine && S.decision === 'new';
+  const resolvedMine = mine && mine.status === 'resolved';
+  const openCount = 42 + (newTicket ? 1 : 0) - (resolvedMine ? 1 : 0);
+  const overdue = 3 - (S.escalationHandled ? 1 : 0);
+  const teams = [['Plumbing Shop', 11, 1], ['Electrical Shop', 9, 0], ['HVAC Shop', 8, 1], ['Custodial Services', 7, 1], ['Carpentry & Structural', 4, 0], ['EH&S Safety Response', 3, 0]];
+  if (mine) { const row = teams.find(r => r[0] === mine.team); if (row) row[1] += (newTicket ? 1 : 0) - (resolvedMine ? 1 : 0); }
+  const max = Math.max(...teams.map(r => r[1]));
+  const F = S.filters;
+  const rows = S.tickets.filter(t => (F.team === 'all' || t.team === F.team) && (F.sev === 'all' || t.severity === F.sev) && (F.sla === 'all' || slaState(t).key === F.sla))
+    .sort((a, b) => { const k = t => slaState(t).key === 'breached' ? 0 : t.id === S.myTicketId ? 1 : 2; return k(a) - k(b) || (a.created - b.created); });
+  const esc702 = ticket('WO-24702');
+  const opt = (v, l, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${l}</option>`;
+  const compliance = resolvedMine ? '94.3' : '94.1';
+  return `<section class="screen wide">
+    <div class="staff-head"><div><div class="eyebrow">Facilities Dashboard</div><h1 tabindex="-1">SLA dashboard</h1>
+      <p class="muted">Dana Whitfield · all teams · live as of ${fmt(S.time)}</p></div></div>
+    <div class="kpis">
+      <div class="kpi"><span class="muted small">Open work orders</span><div class="v">${openCount}</div><span class="d">across 6 teams</span></div>
+      <div class="kpi ${overdue ? 'bad' : ''}"><span class="muted small">Overdue / escalated</span><div class="v">${overdue}</div><span class="d">breached SLA target</span></div>
+      <div class="kpi"><span class="muted small">SLA compliance</span><div class="v">${compliance}%</div><span class="d">last 30 days</span></div>
+      <div class="kpi"><span class="muted small">Duplicates merged</span><div class="v">${17 + (S.decision === 'merged' ? 1 : 0)}</div><span class="d">this week, no extra tickets</span></div>
+      <div class="kpi"><span class="muted small">Avg. time to acknowledge</span><div class="v">22m</div><span class="d">target ≤ 60m (urgent)</span></div>
+    </div>
+    ${S.escalationHandled
+      ? `<div class="escalation done">${ic('check')}<div style="flex:1"><b>WO-24702 escalation handled:</b> ${esc(S.escalationHandled === 'WO-24702' ? esc702.audit[esc702.audit.length - 1].text : '')}</div></div>`
+      : `<div class="escalation" role="alert">${ic('alert', 'lg')}<div style="flex:1"><b>Escalated: <span class="mono">WO-24702</span> · ${esc(esc702.title)}</b><br><span class="small">${bName(esc702.building)} · missed its resolve target (${fmt(esc702.resDue)}). The supervisor was notified at 8:31 AM.</span></div>
+         <button class="btn btn-primary" id="reviewesc" data-action="openEscalation" data-hint="escalation">Review</button></div>`}
+    <div class="dash-grid">
+      <div class="card"><h2>Open load by team</h2>
+        <div class="bars" role="list">${teams.map(([n, o, d]) => `<div class="bar-row" role="listitem" aria-label="${n}: ${o} open, ${d} overdue"><span class="small">${n}</span><b class="small">${o}${d ? ` <span class="xs" style="color:var(--bad)">(${d} overdue)</span>` : ''}</b><span class="bar-track"><span class="b-open" style="width:${(o - d) / max * 100}%"></span><span class="b-over" style="width:${d / max * 100}%"></span></span></div>`).join('')}</div>
+        <div class="legend"><span><i class="b-open"></i>Open</span><span><i class="b-over"></i>Overdue</span></div>
+      </div>
+      <div class="card"><h2>Work orders</h2>
+        <div class="filters">
+          <label class="field"><span class="label">Team</span><select class="select" id="flt-team" data-filter="team">${opt('all', 'All teams', F.team)}${Object.values(CATEGORIES).map(c => opt(c.team, c.team, F.team)).join('')}</select></label>
+          <label class="field"><span class="label">Severity</span><select class="select" id="flt-sev" data-filter="sev">${opt('all', 'All', F.sev)}${Object.keys(SEVERITY).map(k => opt(k, SEVERITY[k], F.sev)).join('')}</select></label>
+          <label class="field"><span class="label">SLA status</span><select class="select" id="flt-sla" data-filter="sla">${opt('all', 'All', F.sla)}${opt('on', 'On track', F.sla)}${opt('risk', 'At risk', F.sla)}${opt('breached', 'Overdue / escalated', F.sla)}${opt('met', 'Met (resolved)', F.sla)}</select></label>
+          ${F.team !== 'all' || F.sev !== 'all' || F.sla !== 'all' ? `<button class="btn-link" id="clearflt" data-action="clearFilters">Clear filters</button>` : ''}
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th scope="col">Work order</th><th scope="col">Issue · team</th><th scope="col">Severity</th><th scope="col">Status</th><th scope="col">SLA</th></tr></thead>
+          <tbody>${rows.length ? rows.map(t => { const s = slaState(t); return `<tr class="${t.id === S.myTicketId ? 'mine' : ''}" data-action="woDetail" data-id="${t.id}" tabindex="0" aria-label="Open ${t.id} details"><td class="mono">${t.id}</td><td>${esc(t.title)}<br><span class="xs muted">${bShort(t.building)} · ${t.team}${t.reporters > 1 ? ` · ${t.reporters} reporters` : ''}</span></td><td>${sevChip(t.severity)}</td><td>${statusChip(t)}</td><td><span class="chip ${s.cls}">${s.label}</span></td></tr>`; }).join('')
+            : `<tr><td colspan="5"><div class="empty" style="margin:10px 0">No work orders match these filters.</div></td></tr>`}</tbody>
+        </table></div>
+        <p class="xs muted" style="margin-top:8px">Showing a sample of ${rows.length} of ${openCount} open work orders. Select a row for its full history.</p>
+      </div>
+    </div>
+  </section>`;
+};
+
+// ---------- Guide ----------
+function renderGuide() {
+  const g = document.getElementById('guide');
+  document.getElementById('layout').classList.toggle('guide-closed', !S.guideOpen && !isMobile());
+  const bi = currentBeat(), b = BEATS[bi];
+  const next = b.key === 'tech' ? techNext() : b.next;
+  if (!S.guideOpen && !isMobile()) {
+    g.hidden = true;
+    let fab = document.getElementById('guidefab');
+    if (!fab) { fab = document.createElement('button'); fab.id = 'guidefab'; fab.className = 'btn btn-primary guide-fab'; fab.dataset.action = 'guide'; document.body.appendChild(fab); }
+    fab.innerHTML = `${ic('book')} Guide · step ${bi + 1}/${BEATS.length}`;
+    return;
+  }
+  const fab = document.getElementById('guidefab'); if (fab) fab.remove();
+  g.hidden = false;
+  g.classList.toggle('collapsed', isMobile() && S.guideCollapsed);
+  const actions = [];
+  if (b.fill) actions.push(`<button class="btn btn-ghost btn-block" id="g-fill" data-action="fillStep">Fill in scenario data</button>`);
+  if (b.go === 'tech') actions.push(`<button class="btn btn-primary btn-block" id="g-go" data-action="role" data-role="tech">Continue as Technician ${ic('right')}</button>`);
+  if (b.key === 'tech' && myTicket() && myTicket().status === 'resolved') actions.push(`<button class="btn btn-primary btn-block" id="g-go2" data-action="role" data-role="manager">Continue as Manager ${ic('right')}</button>`);
+  if (b.go === 'reporter') actions.push(`<button class="btn btn-primary btn-block" id="g-go3" data-action="role" data-role="reporter">Back to Jordan’s view ${ic('right')}</button>`);
+  if (b.key === 'done') actions.push(`<button class="btn btn-accent btn-block" id="g-restart" data-action="askRestart">${ic('restart')} Restart demo</button>`);
+  g.innerHTML = `
+    <button class="guide-mobile-bar" id="g-mbar" data-action="guideCollapse" aria-expanded="${!S.guideCollapsed}">
+      ${ic('book')}<span class="gm-text"><small>Guide · Step ${bi + 1} of ${BEATS.length}</small><span>${esc(next)}</span></span>${ic(S.guideCollapsed ? 'chevup' : 'x')}</button>
+    <div class="guide-inner">
+      <div class="guide-top"><h2>Prototype guide</h2><span class="spacer"></span>
+        <button class="icon-btn" id="g-flow" data-action="flow" aria-label="Open screen flow">${ic('map')}</button>
+        <button class="icon-btn" id="g-close" data-action="guide" aria-label="Hide guide">${ic('x')}</button></div>
+      <div class="persona"><span class="avatar">JR</span><div class="small"><b>Jordan Reyes</b> · 3rd-year Civil Engineering student<br><span class="muted">Goal: get a ceiling leak in Science Hall 214 fixed before it reaches the outlet.</span></div></div>
+      <div class="xs muted">Story step ${bi + 1} of ${BEATS.length} · ${b.short}</div>
+      <div class="beat-progress" aria-hidden="true">${BEATS.map((_, i) => `<span class="${i < bi ? 'done' : i === bi ? 'now' : ''}"></span>`).join('')}</div>
+      <h3>${b.title}</h3>
+      ${bi === 0 ? `<div class="gsec"><h4>The situation</h4><p>8:41 AM, Monday. Jordan walks into Science Hall 214 for a 9:00 class and finds water dripping from a stained ceiling tile. A puddle is creeping toward a wall outlet. The old way meant finding the Facilities phone number, leaving a voicemail and hoping someone listens to it.</p></div>` : ''}
+      <div class="gsec"><h4>Why this screen exists</h4><p>${b.why}</p><div class="req-tags">${b.reqs.map(r => `<span title="Requirement from 03_Requirements.md">${r}</span>`).join('')}</div></div>
+      <div class="next-box" aria-live="polite"><h4>What to click next</h4><p>${esc(next)}</p></div>
+      ${actions.length ? `<div style="display:grid;gap:8px;margin-top:12px">${actions.join('')}</div>` : ''}
+      <div class="guide-foot">
+        <label class="toggle"><input type="checkbox" id="g-hints" data-action-change="hints" ${S.hints ? 'checked' : ''}> Highlight the next click</label>
+        <button class="btn-link small" id="g-flow2" data-action="flow">${ic('map')} View screen flow</button>
+        <p class="xs muted">Prototype only: all data is fictional, and there is no backend, login or network access.</p>
+      </div>
+    </div>`;
+}
+
+function applyHints() {
+  document.querySelectorAll('.hint').forEach(e => e.classList.remove('hint'));
+  if (!S.hints || S.modal) return;
+  const b = BEATS[currentBeat()];
+  let key = b.hint;
+  if (S.screen === 'report' && S.step === 1 && S.form.building) key = 'next';
+  if (S.screen === 'report' && S.step === 2 && S.form.photo) key = 'next';
+  if (S.screen === 'status' && myTicket() && myTicket().status === 'resolved') key = 'restart';
+  if (S.screen === 'home' && myTicket() && myTicket().status !== 'resolved') key = 'myrow';
+  if (S.screen === 'tech' && myTicket() && myTicket().status === 'resolved') key = 'role-manager';
+  if (S.screen === 'dashboard' && S.escalationHandled) key = 'role-reporter';
+  const el = document.querySelector(`#app [data-hint="${key}"], #topbar [data-hint="${key}"]`);
+  if (el) el.classList.add('hint');
+}
+
+// ---------- Modals ----------
+let modalReturnFocus = null;
+function renderModal() {
+  const root = document.getElementById('modal-root');
+  if (!S.modal) { root.innerHTML = ''; return false; }
+  const m = S.modal;
+  let html = '';
+  if (m.type === 'sso') {
+    html = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <div class="modal-head"><span class="vi">${ic('shield')}</span><div><h2 id="m-title">${CAMPUS} single sign-on</h2><p class="small muted">Simulated identity provider</p></div></div>
+      <div class="modal-body">
+        <div class="persona" style="margin:0"><span class="avatar">JR</span><div><b>Jordan Reyes</b><br><span class="small muted">jreyes · Student · College of Engineering</span></div></div>
+        <p class="small muted" style="margin-top:12px">In the real system this is your campus login page. The prototype skips it and never asks for a password.</p>
+      </div>
+      <div class="modal-foot"><button class="btn btn-ghost" id="m-cancel" data-action="closeModal">Cancel</button>
+        <button class="btn btn-primary" id="m-sso" data-action="ssoContinue" ${S.sso ? 'disabled' : ''}>${S.sso ? '<span class="spinner"></span> Signing in…' : 'Continue as Jordan'}</button></div></div>`;
+  } else if (m.type === 'dup') {
+    const d = ticket(S.analysis.dup);
+    html = `<div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="m-title" aria-describedby="m-desc">
+      <div class="modal-head"><span class="vi" style="color:var(--warn)">${ic('layers')}</span><div><h2 id="m-title">Is this the same problem?</h2>
+        <p class="small muted" id="m-desc"><span class="mono">${d.id}</span> is already open for this location. It was reported ${dur(S.time - d.created)} ago by ${d.reporters} other people.</p></div></div>
+      <div class="modal-body">
+        <div class="cmp">
+          <figure><div class="photo-frame">${S.form.photoKind === 'upload' ? `<img src="${S.form.photo}" alt="Your photo">` : photoSVG(0)}</div><figcaption><b>Your report</b> · ${fmt(S.time)}</figcaption></figure>
+          <figure><div class="photo-frame">${photoSVG(1, 'Existing report photo of the same ceiling leak from another angle')}</div><figcaption><b>${d.id}</b> · ${esc(d.title)} · ${fmt(d.created)}</figcaption></figure>
+        </div>
+        <ul class="match-list" aria-label="Why these match">
+          <li>${ic('check')} Same building: ${bShort(d.building)}</li>
+          <li>${ic('check')} ${d.room === S.form.room ? `Same room: ${esc(d.room)}` : `Nearby: room ${esc(d.room)}`}</li>
+          <li>${ic('check')} Same category: ${CATEGORIES[d.category].label}</li>
+          <li>${ic('check')} Still open: ${statusChip(d)}</li>
+        </ul>
+        <p class="small" style="margin-top:14px">If you add your report, your photo and details go onto the same work order, and you'll get the same status updates. The crew avoids a second trip, and nobody's report is lost.</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="m-dupno" data-action="createNew">No, this is a different issue</button>
+        <button class="btn btn-primary" id="m-dupyes" data-action="mergeDup" data-hint="mergeyes">${ic('check')} Yes, add my report to it</button></div></div>`;
+  } else if (m.type === 'flow') {
+    const bi = currentBeat();
+    html = `<div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <div class="modal-head"><span class="vi">${ic('map')}</span><div><h2 id="m-title">Screen flow</h2><p class="small muted">The storyboard's navigation map. Each node is a screen, each arrow a navigation link. Select a screen to jump to it; scenario data is filled in for you.</p></div>
+        <span class="spacer"></span><button class="icon-btn" id="m-x" data-action="closeModal" aria-label="Close">${ic('x')}</button></div>
+      <div class="modal-body">
+        <ol class="flow">${BEATS.map((b, i) => `<li><button id="flow-${i}" data-action="jump" data-beat="${i}" ${i === bi ? 'aria-current="step"' : ''}><span class="fn">${String(i + 1).padStart(2, '0')}</span><b>${b.short}</b><small>${['Reporter','Reporter','Reporter','Reporter','Reporter','Intelligence','Platform','Reporter','Technician','Manager','Reporter'][i]}</small></button></li>`).join('')}</ol>
+        <div class="branch-note"><b>Branch at step 06:</b> if the duplicate check finds a match, the reporter can <i>add to the existing work order</i> (the main path, with the dispatcher confirming the merge) or say it's <i>a different issue</i>, which creates a new work order routed by the rules engine. If classification confidence is low, the ticket goes to a dispatcher for manual assignment.</div>
+      </div>
+      <div class="modal-foot"><button class="btn btn-primary" id="m-close" data-action="closeModal">Close</button></div></div>`;
+  } else if (m.type === 'escalation') {
+    const t = ticket('WO-24702');
+    html = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <div class="modal-head"><span class="vi" style="color:var(--bad)">${ic('alert')}</span><div><h2 id="m-title">Escalated: ${t.id}</h2><p class="small muted">${esc(t.title)} · ${bName(t.building)}</p></div></div>
+      <form id="escForm" novalidate>
+      <div class="modal-body">
+        <div class="notice notice-bad">${ic('clock')}<span>The resolve target was <b>${fmt(t.resDue)}</b>, and it's now ${dur(S.time - t.resDue)} overdue. The ticket was flagged, its priority raised and the supervisor notified automatically.</span></div>
+        <fieldset style="border:0;padding:0;margin:14px 0 0"><legend class="label">How should this be handled?</legend>
+          <label class="choice"><input type="radio" name="esc" value="reassign" id="esc-a"><span><b>Reassign to HVAC Shop, 2nd crew</b><br><span class="small muted">A different crew takes it; the SLA clock carries on at the escalated target.</span></span></label>
+          <label class="choice"><input type="radio" name="esc" value="keep" id="esc-b"><span><b>Keep current crew, apply escalated target</b><br><span class="small muted">The crew is on site waiting for a part. New resolve target: 12:00 PM.</span></span></label>
+        </fieldset>
+        <div id="esc-err" class="err" hidden>${ic('alert')}Choose an option to continue.</div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn btn-ghost" id="m-cancel" data-action="closeModal">Cancel</button><button type="submit" class="btn btn-primary" id="esc-submit">Apply decision</button></div>
+      </form></div>`;
+  } else if (m.type === 'wo') {
+    const t = ticket(m.id); const s = slaState(t);
+    html = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <div class="modal-head"><div style="flex:1"><div class="mono muted small">${t.id}</div><h2 id="m-title">${esc(t.title)}</h2><p class="small muted">${bName(t.building)} · ${esc(t.room)}</p></div>
+        <button class="icon-btn" id="m-x" data-action="closeModal" aria-label="Close">${ic('x')}</button></div>
+      <div class="modal-body">
+        <div class="row">${sevChip(t.severity)}${catChip(t.category)}${statusChip(t)}<span class="chip ${s.cls}">SLA: ${s.label}</span></div>
+        <dl class="slip-grid" style="margin-top:14px"><div><dt>Team</dt><dd>${t.team}</dd></div><div><dt>Reporters</dt><dd>${t.reporters}</dd></div>
+          <div><dt>Acknowledge by</dt><dd>${fmt(t.ackDue)}</dd></div><div><dt>Resolve by</dt><dd>${fmt(t.resDue)}</dd></div></dl>
+        <h3 style="margin:16px 0 4px">Audit history</h3>
+        <ul class="history">${t.audit.slice().reverse().map(e => `<li><time>${fmt(e.t)}</time><div>${esc(e.text)}<div class="who">${esc(e.who)}</div></div></li>`).join('')}</ul>
+      </div>
+      <div class="modal-foot">${t.id === 'WO-24702' && !S.escalationHandled ? `<button class="btn btn-primary" id="m-toesc" data-action="openEscalation">Handle escalation</button>` : ''}<button class="btn btn-ghost" id="m-close" data-action="closeModal">Close</button></div></div>`;
+  } else if (m.type === 'past') {
+    html = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <div class="modal-head"><div style="flex:1"><div class="mono muted small">WO-23950</div><h2 id="m-title">Flickering light over study carrel</h2><p class="small muted">University Library (Bldg 15) · 2nd floor, carrel 41</p></div>
+        <button class="icon-btn" id="m-x" data-action="closeModal" aria-label="Close">${ic('x')}</button></div>
+      <div class="modal-body"><div class="row"><span class="chip sev-routine">Routine</span><span class="chip chip-neutral">Electrical</span><span class="chip sla-met">Resolved</span></div>
+        <ul class="history" style="margin-top:12px">
+          <li><time>Sep 16</time><div>Resolved: replaced ballast and both tubes.<div class="who">Electrical Shop</div></div></li>
+          <li><time>Sep 15</time><div>Acknowledged<div class="who">Electrical Shop</div></div></li>
+          <li><time>Sep 14</time><div>Submitted; classified Electrical · Routine<div class="who">You · Intelligence module</div></div></li></ul></div>
+      <div class="modal-foot"><button class="btn btn-primary" id="m-close" data-action="closeModal">Close</button></div></div>`;
+  } else if (m.type === 'restart') {
+    html = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <div class="modal-head"><span class="vi">${ic('restart')}</span><div><h2 id="m-title">Restart the demo?</h2><p class="small muted">This clears the sample report and returns to the sign-in screen.</p></div></div>
+      <div class="modal-foot" style="margin-top:12px"><button class="btn btn-ghost" id="m-cancel" data-action="closeModal">Cancel</button><button class="btn btn-accent" id="m-restart" data-action="restart">${ic('restart')} Restart</button></div></div>`;
+  }
+  const wasOpen = root.dataset.open === m.type;
+  const activeId = document.activeElement && root.contains(document.activeElement) ? document.activeElement.id : null;
+  root.innerHTML = `<div class="overlay" data-overlay="1">${html}</div>`;
+  root.dataset.open = m.type;
+  if (!wasOpen) {
+    const target = ['#m-dupyes', '#m-sso', '#esc-a', '#m-restart', '#m-close', 'button', 'input'].map(q => root.querySelector(q)).find(Boolean);
+    if (target) target.focus();
+    return true;
+  }
+  if (activeId) { const el = document.getElementById(activeId); if (el) el.focus(); }
+  return true;
+}
+
+// ---------- Main render ----------
+function render() {
+  const activeId = document.activeElement && document.activeElement.id;
+  const key = S.screen + (S.screen === 'report' ? S.step : '') + S.role;
+  app.innerHTML = V[S.screen]();
+  renderTop();
+  renderGuide();
+  if (!S.modal) document.getElementById('modal-root').dataset.open = '';
+  const modalOpen = renderModal();
+  if (!modalOpen) {
+    if (key !== lastKey) {
+      const h = app.querySelector('h1'); if (h) h.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    } else if (activeId) {
+      const el = document.getElementById(activeId); if (el) el.focus({ preventScroll: true });
+    }
+  }
+  lastKey = key;
+  applyHints();
+  try { history.replaceState(null, '', '#step=' + (currentBeat() + 1)); } catch (e) { /* file:// may block */ }
+}
+
+// ---------- Actions ----------
+function go(screen) { S.screen = screen; S.notifOpen = false; render(); }
+function openModal(type, extra) { modalReturnFocus = document.activeElement; S.modal = Object.assign({ type }, extra || {}); render(); }
+function closeModal() {
+  const wasDup = S.modal && S.modal.type === 'dup';
+  S.modal = null; S.sso = false; render();
+  if (wasDup) { const b = document.getElementById('reviewdup'); if (b) b.focus(); return; }
+  if (modalReturnFocus && document.body.contains(modalReturnFocus)) modalReturnFocus.focus();
+}
+
+function validateStep() {
+  const f = S.form, e = {};
+  if (S.step === 1) {
+    if (!f.building) e.building = 'Choose the building where the problem is.';
+    if (!f.room.trim()) e.room = 'Add a room number or area so the crew can find it.';
+  } else if (S.step === 2) {
+    if (!f.photo) e.photo = 'Add a photo. It helps the crew arrive with the right parts.';
+    if (f.desc.trim().length < 15) e.desc = f.desc.trim() ? 'Add a little more detail (at least 15 characters).' : 'Describe what you see.';
+  }
+  S.errors = e;
+  return Object.keys(e).length === 0;
+}
+
+function startAnalysis(instant) {
+  const a = classify(S.form.desc);
+  S.analysis = Object.assign(a, { phase: 0, at: S.time, dup: null });
+  const d = findDuplicate(a);
+  S.analysis.dup = d ? d.id : null;
+  S.decision = null;
+  if (instant) { S.analysis.phase = 4; return; }
+  S.screen = 'analyze';
+  render();
+  [700, 1450, 2150, 2950].forEach((ms, i) => later(() => {
+    S.analysis.phase = i + 1;
+    if (i === 3) {
+      if (S.analysis.dup) { render(); openModal('dup'); return; }
+    }
+    render();
+  }, ms));
+}
+
+function titleFrom(desc, cat) {
+  const d = desc.toLowerCase();
+  if (cat === 'plumbing' && /ceiling/.test(d)) return 'Ceiling leak';
+  const first = desc.split(/[.!?]/)[0].trim();
+  return first.length > 48 ? first.slice(0, 46).trim() + '…' : first || CATEGORIES[cat].label + ' issue';
+}
+
+function doMerge(instant) {
+  const d = ticket(S.analysis.dup);
+  S.decision = 'merged';
+  S.myTicketId = d.id;
+  d.mine = true;
+  d.reporters += 1;
+  d.photos += 1;
+  addAudit(d, 'Jordan R. (you)', 'Duplicate report added with 1 photo, pending dispatcher confirmation');
+  S.modal = null;
+  S.mergeConfirmed = false;
+  const confirmMerge = () => {
+    S.mergeConfirmed = true;
+    S.time += 1;
+    addAudit(d, 'Dispatcher K. Moreno', `Confirmed duplicate; merged into ${d.id} (both reporters kept)`);
+    notify(`Your report was merged into <b>${d.id}</b>. You'll get its status updates.`);
+  };
+  if (instant) { confirmMerge(); return; }
+  S.screen = 'confirm';
+  render();
+  later(() => { confirmMerge(); render(); toast(`Dispatcher confirmed the merge into ${d.id}`); }, 1800);
+}
+
+function doCreateNew() {
+  const a = S.analysis;
+  const [ack, res] = SLA[a.severity];
+  const id = 'WO-' + (S.nextId++);
+  const t = {
+    id, title: titleFrom(S.form.desc, a.category), category: a.category, severity: a.severity,
+    building: S.form.building, room: S.form.room, created: S.time, status: 'routed',
+    reporters: 1, photos: 1, escalated: false, resolution: null, extraPhotos: [], mine: true, confidence: a.confidence,
+    desc: S.form.desc, team: CATEGORIES[a.category].team, ackDue: S.time + ack, resDue: S.time + res,
+    steps: { submitted: S.time, classified: S.time, routed: S.time },
+    audit: [
+      { t: S.time, who: 'Jordan R. (you)', text: 'Report submitted with 1 photo' },
+      { t: S.time, who: 'Intelligence module', text: `Classified ${CATEGORIES[a.category].label} · ${SEVERITY[a.severity]} (${Math.round(a.confidence * 100)}% confidence)` },
+      a.category === 'other'
+        ? { t: S.time, who: 'Work-Order Platform', text: 'Low routing confidence; sent to dispatcher for manual assignment' }
+        : { t: S.time, who: 'Work-Order Platform', text: `Routed to ${CATEGORIES[a.category].team} · SLA clock started` }
+    ]
+  };
+  if (a.dup) t.audit.push({ t: S.time, who: 'Jordan R. (you)', text: `Marked as different from suggested duplicate ${a.dup}` });
+  S.tickets.unshift(t);
+  S.myTicketId = id;
+  S.decision = 'new';
+  S.modal = null;
+  notify(`Work order <b>${id}</b> created and routed to ${t.team}.`);
+}
+
+function techAdvance() {
+  const t = ticket(S.techSel);
+  if (t.status === 'routed') {
+    S.time = Math.max(S.time, t.id === S.myTicketId ? S.time + 19 : S.time + 2);
+    t.status = 'acknowledged'; t.steps.acknowledged = S.time;
+    addAudit(t, 'L. Ortega (Plumbing Shop)', 'Acknowledged; heading to site');
+    if (t.mine) notify(`<b>${t.id}</b> was acknowledged by the ${t.team}.`);
+    toast(`${t.id} acknowledged${t.mine ? '. Reporters notified' : ''}`);
+  } else if (t.status === 'acknowledged') {
+    S.time += 14;
+    t.status = 'in_progress'; t.steps.in_progress = S.time;
+    addAudit(t, 'L. Ortega (Plumbing Shop)', 'Work started on site');
+    if (t.mine) notify(`A technician is now working on <b>${t.id}</b>.`);
+    toast(`${t.id} marked in progress`);
+  }
+  render();
+}
+
+function techResolve() {
+  const t = ticket(S.techSel), rf = S.resolveForm, e = {};
+  if (!rf.cause) e.cause = 'Select the cause.';
+  if (rf.notes.trim().length < 10) e.notes = 'Add a short note for the reporters (at least 10 characters).';
+  S.resolveErr = e;
+  if (Object.keys(e).length) { render(); const first = document.getElementById(e.cause ? 'r-cause' : 'r-notes'); if (first) first.focus(); return; }
+  S.time = Math.max(S.time + 60, 11 * 60 + 47);
+  t.status = 'resolved'; t.steps.resolved = S.time;
+  t.resolution = { notes: rf.notes.trim(), cause: rf.cause };
+  addAudit(t, 'L. Ortega (Plumbing Shop)', `Resolved: ${rf.notes.trim()}`);
+  addAudit(t, 'Work-Order Platform', `Work order closed within SLA; SLA clock stopped; ${t.reporters} reporter${t.reporters > 1 ? 's' : ''} notified`);
+  if (t.mine) notify(`<b>${t.id}</b> is resolved: “${esc(rf.notes.trim())}”`);
+  S.resolving = false;
+  render();
+  toast(`${t.id} resolved and closed${t.mine ? '. All reporters notified' : ''}`);
+}
+
+function ensureForm() {
+  const f = S.form;
+  if (!f.building) f.building = SCENARIO.building;
+  if (!f.room) f.room = SCENARIO.room;
+  if (!f.spot) f.spot = SCENARIO.spot;
+  if (!f.photo) { f.photo = 'scenario'; f.photoKind = 'scenario'; }
+  if (f.desc.trim().length < 15) f.desc = SCENARIO.desc;
+}
+function ensureSubmitted() {
+  S.signedIn = true;
+  if (S.myTicketId) return;
+  ensureForm();
+  startAnalysis(true);
+  if (S.analysis.dup) doMerge(true); else doCreateNew();
+}
+function ensureResolved() {
+  ensureSubmitted();
+  const t = myTicket();
+  if (t.status === 'resolved') return;
+  if (!t.steps.acknowledged) { S.time += 19; t.steps.acknowledged = S.time; addAudit(t, 'L. Ortega (Plumbing Shop)', 'Acknowledged; heading to site'); }
+  if (!t.steps.in_progress) { S.time += 14; t.steps.in_progress = S.time; addAudit(t, 'L. Ortega (Plumbing Shop)', 'Work started on site'); }
+  S.time = Math.max(S.time, 11 * 60 + 47);
+  t.status = 'resolved'; t.steps.resolved = S.time;
+  t.resolution = { notes: SUGGESTED_NOTE, cause: 'Roof drain backup above ceiling' };
+  addAudit(t, 'L. Ortega (Plumbing Shop)', 'Resolved: ' + SUGGESTED_NOTE);
+  addAudit(t, 'Work-Order Platform', `Work order closed within SLA; SLA clock stopped; ${t.reporters} reporters notified`);
+  notify(`<b>${t.id}</b> is resolved: “${SUGGESTED_NOTE}”`);
+}
+const SUGGESTED_NOTE = 'Cleared a clogged roof drain above room 214 that was backing up into the ceiling. Replaced two stained tiles and dried the floor. Room is ready for class.';
+
+function jump(i) {
+  timers.forEach(clearTimeout); timers = [];
+  S.modal = null; S.notifOpen = false; S.errors = {};
+  const key = BEATS[i].key;
+  if (key === 'signin') { S.signedIn = false; S.role = 'reporter'; S.screen = 'signin'; }
+  else { S.signedIn = true; }
+  if (key === 'home') { S.role = 'reporter'; S.screen = 'home'; }
+  if (key === 'r1' || key === 'r2' || key === 'r3') {
+    S.role = 'reporter'; S.screen = 'report'; S.step = { r1: 1, r2: 2, r3: 3 }[key];
+    if (S.step >= 2) { S.form.building = S.form.building || SCENARIO.building; S.form.room = S.form.room || SCENARIO.room; }
+    if (S.step === 3) ensureForm();
+  }
+  if (key === 'analyze') {
+    S.role = 'reporter';
+    if (S.myTicketId) { S.screen = 'status'; render(); toast('Already submitted. Restart the demo to replay triage.'); return; }
+    ensureForm(); startAnalysis(false); return;
+  }
+  if (key === 'confirm') { ensureSubmitted(); S.role = 'reporter'; S.screen = 'confirm'; }
+  if (key === 'status') { ensureSubmitted(); S.role = 'reporter'; S.screen = 'status'; }
+  if (key === 'tech') { ensureSubmitted(); S.role = 'tech'; S.screen = 'tech'; S.techSel = S.techSel || S.myTicketId; }
+  if (key === 'dashboard') { ensureSubmitted(); S.role = 'manager'; S.screen = 'dashboard'; }
+  if (key === 'done') { ensureResolved(); S.role = 'reporter'; S.screen = 'status'; }
+  render();
+}
+
+const ACTIONS = {
+  sso: () => openModal('sso'),
+  ssoContinue: () => {
+    S.sso = true; render();
+    later(() => { S.sso = false; S.modal = null; S.signedIn = true; S.screen = 'home'; render(); toast('Signed in as Jordan Reyes (simulated campus SSO)'); }, 900);
+  },
+  closeModal,
+  go: el => go(el.dataset.to),
+  homeRole: () => { if (!S.signedIn) return; go({ reporter: 'home', tech: 'tech', manager: 'dashboard' }[S.role]); },
+  startReport: () => {
+    if (S.myTicketId) { // start another report; the earlier one moves to "Earlier" on the home screen
+      S.pastMine.unshift(S.myTicketId);
+      S.form = { building: '', room: '', spot: '', photo: null, photoKind: null, photoName: '', desc: '' };
+      S.myTicketId = null; S.analysis = null; S.decision = null; S.mergeConfirmed = false;
+    }
+    S.step = 1; S.errors = {}; go('report');
+  },
+  reportBack: () => { S.errors = {}; if (S.step === 1) go('home'); else { S.step--; render(); } },
+  reportNext: () => {
+    if (S.step === 3) { startAnalysis(false); return; }
+    if (!validateStep()) {
+      render();
+      const first = Object.keys(S.errors)[0];
+      const el = document.getElementById({ building: 'f-building', room: 'f-room', photo: 'uploadlbl', desc: 'f-desc' }[first]);
+      if (el) el.focus();
+      return;
+    }
+    S.step++; render();
+  },
+  toStep: el => { S.step = +el.dataset.step; render(); },
+  nearby: () => { S.form.building = SCENARIO.building; if (!S.form.room) S.form.room = SCENARIO.room; if (!S.form.spot) S.form.spot = SCENARIO.spot; delete S.errors.building; delete S.errors.room; render(); toast('Location set: Science Hall, room 214'); },
+  samplePhoto: () => { S.form.photo = 'scenario'; S.form.photoKind = 'scenario'; S.form.photoName = 'IMG_0841.jpg'; delete S.errors.photo; render(); },
+  removePhoto: () => { S.form.photo = null; S.form.photoKind = null; render(); const l = document.getElementById('uploadlbl'); if (l) l.focus(); },
+  fillStep: () => {
+    if (S.screen !== 'report') return;
+    if (S.step === 1) { S.form.building = SCENARIO.building; S.form.room = SCENARIO.room; S.form.spot = SCENARIO.spot; }
+    if (S.step === 2) { if (!S.form.photo) { S.form.photo = 'scenario'; S.form.photoKind = 'scenario'; } S.form.desc = SCENARIO.desc; }
+    S.errors = {}; render(); toast('Scenario data filled in. Click Next when ready.');
+  },
+  pickFile: () => document.getElementById('f-file').click(),
+  openDup: () => openModal('dup'),
+  mergeDup: () => doMerge(false),
+  createNew: () => { doCreateNew(); S.screen = 'confirm'; render(); },
+  role: el => {
+    const r = el.dataset.role;
+    S.notifOpen = false;
+    if (r === S.role && S.signedIn) { if (isMobile()) { S.guideCollapsed = true; render(); } return; }
+    timers.forEach(clearTimeout); timers = [];
+    if (S.screen === 'analyze' && S.analysis && S.analysis.phase < 4) S.analysis.phase = 4;
+    S.role = r; S.modal = null;
+    if (r !== 'reporter' && !S.signedIn) S.signedIn = true;
+    if (r === 'reporter') { S.screen = !S.signedIn ? 'signin' : (S.myTicketId ? 'status' : 'home'); }
+    if (r === 'tech') { S.screen = 'tech'; if (!S.techSel && S.myTicketId) S.techSel = null; }
+    if (r === 'manager') S.screen = 'dashboard';
+    if (isMobile()) S.guideCollapsed = true;
+    render();
+    toast({ reporter: 'Viewing as Jordan Reyes (Reporter)', tech: 'Viewing as Luis Ortega (Technician)', manager: 'Viewing as Dana Whitfield (Facilities Manager)' }[r]);
+  },
+  techSelect: el => {
+    S.techSel = el.dataset.id; S.resolving = false; S.resolveErr = {}; render();
+    if (isMobile()) { const d = document.getElementById('detail'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  },
+  techAdvance,
+  techResolveOpen: () => { S.resolving = true; S.resolveErr = {}; render(); const c = document.getElementById('r-cause'); if (c) c.focus(); },
+  techResolveCancel: () => { S.resolving = false; S.resolveErr = {}; render(); },
+  suggestNote: () => { S.resolveForm.notes = SUGGESTED_NOTE; if (!S.resolveForm.cause) S.resolveForm.cause = 'Roof drain backup above ceiling'; S.resolveForm.safe = true; render(); },
+  openEscalation: () => { S.modal = null; openModal('escalation'); },
+  woDetail: el => openModal('wo', { id: el.dataset.id }),
+  clearFilters: () => { S.filters = { team: 'all', sev: 'all', sla: 'all' }; render(); },
+  pastReport: () => openModal('past'),
+  notifs: () => { S.notifOpen = !S.notifOpen; if (S.notifOpen) S.unread = 0; render(); },
+  guide: () => {
+    if (isMobile()) { S.guideCollapsed = !S.guideCollapsed; S.guideOpen = true; }
+    else S.guideOpen = !S.guideOpen;
+    render();
+    const target = document.getElementById(S.guideOpen ? 'g-close' : 'guidefab'); if (target && !isMobile()) target.focus();
+  },
+  guideCollapse: () => { S.guideCollapsed = !S.guideCollapsed; render(); },
+  flow: () => openModal('flow'),
+  jump: el => jump(+el.dataset.beat),
+  askRestart: () => openModal('restart'),
+  restart: () => {
+    timers.forEach(clearTimeout); timers = [];
+    const keepGuide = S.guideOpen, hints = S.hints;
+    S = fresh(); S.guideOpen = keepGuide; S.hints = hints;
+    lastKey = ''; render(); toast('Demo restarted');
+  }
+};
+
+// ---------- Event wiring ----------
+document.addEventListener('click', e => {
+  if (e.target.matches('[data-overlay]')) { closeModal(); return; }
+  const el = e.target.closest('[data-action]');
+  if (!el) {
+    if (S.notifOpen && !e.target.closest('.notif-pop')) { S.notifOpen = false; render(); }
+    return;
+  }
+  if (el.tagName === 'INPUT') return;
+  const fn = ACTIONS[el.dataset.action];
+  if (fn) { e.preventDefault(); fn(el); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (S.modal) { closeModal(); return; }
+    if (S.notifOpen) { S.notifOpen = false; render(); document.getElementById('bell')?.focus(); return; }
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('tr[data-action]')) { e.preventDefault(); ACTIONS.woDetail(e.target); }
+  if (e.key === 'Tab' && S.modal) { // focus trap
+    const f = Array.from(document.querySelectorAll('#modal-root .modal button:not([disabled]), #modal-root .modal input, #modal-root .modal select, #modal-root .modal textarea'));
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.field) {
+    S.form[t.dataset.field] = t.value;
+    if (S.errors[t.dataset.field]) { delete S.errors[t.dataset.field]; t.classList.remove('invalid'); const er = document.getElementById('err-' + t.dataset.field); if (er) er.remove(); t.removeAttribute('aria-invalid'); }
+    if (t.id === 'f-desc') document.getElementById('desc-count').textContent = `${t.value.length}/500`;
+  }
+  if (t.dataset.rfield) {
+    S.resolveForm[t.dataset.rfield] = t.type === 'checkbox' ? t.checked : t.value;
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.filter) { S.filters[t.dataset.filter] = t.value; render(); return; }
+  if (t.dataset.actionChange === 'hints') { S.hints = t.checked; applyHints(); return; }
+  if (t.dataset.actionChange === 'file') {
+    const file = t.files && t.files[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { S.errors.photo = 'That file isn’t an image. Choose a JPG or PNG.'; render(); return; }
+    if (file.size > 10 * 1024 * 1024) { S.errors.photo = 'That photo is over 10 MB. Try a smaller one.'; render(); return; }
+    const reader = new FileReader();
+    reader.onload = () => { S.form.photo = reader.result; S.form.photoKind = 'upload'; S.form.photoName = file.name; delete S.errors.photo; render(); toast('Photo added (kept in this browser only)'); };
+    reader.readAsDataURL(file);
+    return;
+  }
+  if (t.dataset.field === 'building' && S.errors.building) { delete S.errors.building; }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'resolveForm') techResolve();
+  if (e.target.id === 'escForm') {
+    const v = (e.target.querySelector('input[name="esc"]:checked') || {}).value;
+    if (!v) { const er = document.getElementById('esc-err'); er.hidden = false; document.getElementById('esc-a').focus(); return; }
+    const t = ticket('WO-24702');
+    if (v === 'reassign') { t.team = 'HVAC Shop'; t.resDue = 12 * 60; addAudit(t, 'Dana Whitfield (Facilities Manager)', 'Reassigned to HVAC Shop, 2nd crew; escalated resolve target set to 12:00 PM'); }
+    else { t.resDue = 12 * 60; addAudit(t, 'Dana Whitfield (Facilities Manager)', 'Kept current crew; escalated resolve target set to 12:00 PM'); }
+    t.escalated = false;
+    S.escalationHandled = 'WO-24702';
+    S.modal = null; render();
+    toast('Escalation decision applied and logged');
+  }
+});
+let wasMobile = isMobile();
+window.addEventListener('resize', () => { const m = isMobile(); if (m !== wasMobile) { wasMobile = m; if (!m) S.guideOpen = true; render(); } });
+
+// ---------- Boot ----------
+const m = /step=(\d+)/.exec(location.hash);
+if (m && +m[1] > 1 && +m[1] <= BEATS.length) jump(+m[1] - 1); else render();
+if (/guide=off/.test(location.search)) { S.guideOpen = false; render(); }
+})();
+</script>
+</body>
+</html>
