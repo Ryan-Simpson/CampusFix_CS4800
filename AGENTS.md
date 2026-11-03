@@ -23,3 +23,7 @@ When working on this project:
 3. Only then, if helpful, the deliverables as loose background on what CampusFix is meant to do.
 
 If you are unsure whether something in a deliverable still applies, ask the user instead of assuming it does.
+
+## `ClassResources/`
+
+These are the instructor's course materials (syllabus, project options, module slides). They explain the class, not this project's design. Use them only as background, and do not edit them.

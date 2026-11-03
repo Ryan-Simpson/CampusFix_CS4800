@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design patterns, worked through</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #E8EDEB;
+  --surface: #FAFBFA;
+  --surface-2: #F1F5F3;
+  --ink: #16222B;
+  --muted: #56656E;
+  --rule: #CBD4D2;
+  --creational: #2C7A66;
+  --structural: #2F5DA8;
+  --behavioral: #97477A;
+  --on-cat: #FFFFFF;
+  --ps-str: #8B5E1A;
+  --code-bg: #17222B;
+  --code-ink: #D9E3E1;
+  --code-muted: #7D9198;
+  --code-rule: #2A3843;
+  --tk-k: #E3A6CB;
+  --tk-s: #A9D5A1;
+  --tk-n: #EBC28C;
+  --tk-t: #8FC4EB;
+  --tk-c: #71868D;
+  --err: #F2977F;
+  --cat: var(--structural);
+  --sans: "Schibsted Grotesk", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F161B; --surface: #172129; --surface-2: #121B21; --ink: #E1E8E6; --muted: #93A4AA;
+    --rule: #2C3A44; --creational: #5BBDA1; --structural: #86A6EA; --behavioral: #D68DB8;
+    --on-cat: #0F161B; --ps-str: #E3B877; --code-bg: #0B1115; --code-rule: #22303A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F161B; --surface: #172129; --surface-2: #121B21; --ink: #E1E8E6; --muted: #93A4AA;
+  --rule: #2C3A44; --creational: #5BBDA1; --structural: #86A6EA; --behavioral: #D68DB8;
+  --on-cat: #0F161B; --ps-str: #E3B877; --code-bg: #0B1115; --code-rule: #22303A;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+button, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--cat); outline-offset: 2px; }
+
+.app {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* Sidebar */
+.side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  border-right: 1px solid var(--rule);
+  padding: calc(32px + env(safe-area-inset-top, 0px)) 20px 28px;
+}
+.brand h1 {
+  font-size: 27px;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+.brand p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+.picker { display: none; margin-top: 18px; }
+.picker label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+.picker select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 16px;
+}
+.group { margin-top: 30px; }
+.group h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 6px;
+  padding-left: 13px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.group h2::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--gc);
+}
+.item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0 6px 6px 0;
+  padding: 9px 12px 10px 10px;
+  cursor: pointer;
+}
+.item .n { display: block; font-weight: 600; font-size: 15.5px; line-height: 1.3; }
+.item .s { display: block; font-size: 13px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+.item:hover { background: color-mix(in srgb, var(--surface) 60%, transparent); }
+.item[aria-current="true"] { background: var(--surface); border-left-color: var(--gc); }
+.item:focus-visible { outline-color: var(--gc); outline-offset: -2px; }
+
+/* Main */
+main {
+  width: 100%;
+  min-width: 0;
+  max-width: 1100px;
+  padding: calc(44px + env(safe-area-inset-top, 0px)) clamp(20px, 4vw, 56px) calc(64px + env(safe-area-inset-bottom, 0px));
+}
+.cat { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--cat); }
+.title {
+  margin: 0;
+  font-size: clamp(36px, 5.2vw, 54px);
+  line-height: 1.02;
+  letter-spacing: -0.032em;
+  font-weight: 700;
+}
+.intent {
+  margin: 16px 0 0;
+  max-width: 58ch;
+  font-size: 20px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.context {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 40px;
+  margin-top: 30px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+.context h3, .block h3 { font-size: 18px; font-weight: 600; margin: 0 0 10px; letter-spacing: -0.01em; }
+.context p { margin: 0; max-width: 62ch; }
+.roles { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 7px 16px; font-size: 14.5px; }
+.roles dt { color: var(--muted); }
+.roles dd { margin: 0; font-family: var(--mono); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+
+.block { margin-top: 46px; }
+.block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.block-head h3 { margin: 0; }
+.block-head p { margin: 0; font-size: 14px; color: var(--muted); }
+
+/* Diagram canvas: the drafting table */
+.canvas {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background-color: var(--surface-2);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--cat) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--cat) 9%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: -1px -1px;
+  padding: 24px;
+  overflow-x: auto;
+}
+.canvas svg { display: block; margin: 0 auto; height: auto; }
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 12px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+
+svg .box-bg { fill: var(--surface); }
+svg .box-head { fill: color-mix(in srgb, var(--cat) 16%, var(--surface)); }
+svg .box-line { fill: none; stroke: var(--ink); stroke-width: 1.25; }
+svg .sep { stroke: var(--ink); stroke-width: 1; }
+svg .t-name { font-family: var(--mono); font-size: 13px; font-weight: 700; fill: var(--ink); }
+svg .t-name.is-abstract { font-style: italic; }
+svg .t-stereo { font-family: var(--mono); font-size: 11px; fill: var(--muted); }
+svg .t-mem { font-family: var(--mono); font-size: 12px; fill: var(--ink); }
+svg .t-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  fill: var(--muted);
+  paint-order: stroke;
+  stroke: var(--surface-2);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+svg .edge { fill: none; stroke: var(--ink); stroke-width: 1.25; }
+svg .e-dash { stroke-dasharray: 6 4; }
+svg .m-hollow { fill: var(--surface); stroke: var(--ink); stroke-width: 1.25; stroke-dasharray: none; }
+svg .m-open { fill: none; stroke: var(--ink); stroke-width: 1.25; stroke-dasharray: none; }
+svg .grp { fill: none; stroke: var(--cat); stroke-width: 1.25; stroke-dasharray: 4 4; }
+svg .t-grp { font-family: var(--sans); font-size: 12.5px; font-weight: 600; fill: var(--cat); }
+
+/* Pseudocode */
+.pseudo {
+  margin: 0;
+  padding: 20px 22px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  overflow-x: auto;
+  tab-size: 4;
+}
+.pseudo .kw { color: var(--cat); font-weight: 700; }
+.pseudo .str { color: var(--ps-str); }
+.pseudo .com { color: var(--muted); font-style: italic; }
+
+/* Runner */
+.runner { background: var(--code-bg); border-radius: 8px; overflow: hidden; color: var(--code-ink); }
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 18px;
+  border-bottom: 1px solid var(--code-rule);
+  font-size: 13.5px;
+  color: var(--code-muted);
+  flex-wrap: wrap;
+}
+.toolbar .lang { color: var(--code-ink); font-weight: 600; }
+.toolbar .spacer { flex: 1; }
+.btn {
+  border-radius: 5px;
+  padding: 7px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.3;
+}
+.btn-run { background: var(--cat); color: var(--on-cat); border: 1px solid var(--cat); }
+.btn-run:hover { filter: brightness(1.08); }
+.btn-reset { background: transparent; color: var(--code-ink); border: 1px solid var(--code-rule); }
+.btn-reset:hover { border-color: var(--code-muted); }
+.runner :focus-visible { outline-color: var(--code-ink); }
+
+.editor { position: relative; }
+.editor pre, .editor textarea {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 16px 18px;
+  border: 0;
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 21px;
+  white-space: pre;
+  tab-size: 2;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+}
+.editor pre { overflow: hidden; color: var(--code-ink); pointer-events: none; }
+.editor textarea {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--code-ink);
+  outline: none;
+}
+.editor textarea::selection { background: rgba(143, 196, 235, 0.28); }
+.editor:focus-within { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cat) 70%, transparent); }
+.tk-k { color: var(--tk-k); }
+.tk-s { color: var(--tk-s); }
+.tk-n { color: var(--tk-n); }
+.tk-t { color: var(--tk-t); }
+.tk-c { color: var(--tk-c); font-style: italic; }
+
+.console { border-top: 1px solid var(--code-rule); }
+.console-head { padding: 9px 18px 0; font-size: 13px; color: var(--code-muted); }
+.console-out {
+  margin: 0;
+  padding: 8px 18px 16px;
+  min-height: 60px;
+  max-height: 380px;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.console-out .empty { color: var(--code-muted); }
+.console-out .err { color: var(--err); }
+
+.try {
+  margin: 14px 0 0;
+  padding: 12px 16px;
+  background: var(--surface);
+  border-left: 3px solid var(--cat);
+  border-radius: 0 6px 6px 0;
+  font-size: 15px;
+  max-width: 80ch;
+}
+.try strong { font-weight: 600; }
+
+.pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 60px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.pager button {
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  cursor: pointer;
+  text-align: left;
+  font-size: 16px;
+  font-weight: 600;
+}
+.pager button span { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.pager .next { text-align: right; margin-left: auto; }
+.pager button:hover { color: var(--cat); }
+
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule); padding-bottom: 22px; }
+  .picker { display: block; }
+  .groups { display: none; }
+  main { padding-top: 32px; }
+  .context { grid-template-columns: 1fr; gap: 28px; }
+  .intent { font-size: 18px; }
+  .canvas { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<!-- Shared UML arrowheads -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="mk-tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" orient="auto" markerUnits="userSpaceOnUse">
+      <path class="m-hollow" d="M1,1 L13,7 L1,13 Z"/>
+    </marker>
+    <marker id="mk-arr" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto" markerUnits="userSpaceOnUse">
+      <path class="m-open" d="M1,1 L11,6 L1,11"/>
+    </marker>
+    <marker id="mk-dia" viewBox="0 0 18 12" refX="17" refY="6" markerWidth="18" markerHeight="12" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path class="m-hollow" d="M1,6 L9,1 L17,6 L9,11 Z"/>
+    </marker>
+  </defs>
+</svg>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <h1>Design patterns, worked through</h1>
+      <p>Nine classic patterns, each shown through one everyday scenario: a class diagram, pseudocode, and JavaScript you can edit and run on this page.</p>
+    </div>
+    <div class="picker">
+      <label for="pattern-select">Pattern</label>
+      <select id="pattern-select"></select>
+    </div>
+    <nav class="groups" id="groups" aria-label="Design patterns"></nav>
+  </aside>
+
+  <main id="main">
+    <header>
+      <p class="cat" id="cat"></p>
+      <h2 class="title" id="title"></h2>
+      <p class="intent" id="intent"></p>
+    </header>
+
+    <div class="context">
+      <section>
+        <h3>The scenario</h3>
+        <p id="scenario"></p>
+      </section>
+      <section>
+        <h3>Roles in this example</h3>
+        <dl class="roles" id="roles"></dl>
+      </section>
+    </div>
+
+    <section class="block" aria-labelledby="h-diagram">
+      <div class="block-head">
+        <h3 id="h-diagram">Class diagram</h3>
+        <p>UML notation</p>
+      </div>
+      <div class="canvas" id="canvas"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <section class="block" aria-labelledby="h-pseudo">
+      <div class="block-head">
+        <h3 id="h-pseudo">Pseudocode</h3>
+        <p>Language-neutral outline of the example below</p>
+      </div>
+      <pre class="pseudo" id="pseudo"></pre>
+    </section>
+
+    <section class="block" aria-labelledby="h-run">
+      <div class="block-head">
+        <h3 id="h-run">Run the example</h3>
+        <p>Edit the code, then run it. Your edits are kept while you browse.</p>
+      </div>
+      <div class="runner">
+        <div class="toolbar">
+          <span class="lang">JavaScript</span>
+          <span class="spacer"></span>
+          <span class="hint">Ctrl or ⌘ + Enter</span>
+          <button class="btn btn-reset" id="reset" type="button">Reset code</button>
+          <button class="btn btn-run" id="run" type="button">Run</button>
+        </div>
+        <div class="editor" id="editor">
+          <pre aria-hidden="true"><code id="hl"></code></pre>
+          <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Example code, editable. Press Escape, then Tab, to leave the editor."></textarea>
+        </div>
+        <div class="console">
+          <div class="console-head">Output</div>
+          <pre class="console-out" id="out" role="log" aria-live="polite"></pre>
+        </div>
+      </div>
+      <p class="try" id="try"></p>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Previous and next pattern"></nav>
+  </main>
+</div>
+
+<!-- ============ Example sources (plain text, read at runtime) ============ -->
+
+<script type="text/plain" id="pseudo-abstract-factory">
+INTERFACE Button
+    METHOD render()
+
+INTERFACE Checkbox
+    METHOD render()
+
+INTERFACE UIFactory
+    METHOD createButton()   RETURNS Button
+    METHOD createCheckbox() RETURNS Checkbox
+
+CLASS LightThemeFactory IMPLEMENTS UIFactory
+    METHOD createButton()   RETURN NEW LightButton
+    METHOD createCheckbox() RETURN NEW LightCheckbox
+
+CLASS DarkThemeFactory IMPLEMENTS UIFactory
+    METHOD createButton()   RETURN NEW DarkButton
+    METHOD createCheckbox() RETURN NEW DarkCheckbox
+
+CLASS Application
+    CONSTRUCTOR(factory: UIFactory)
+        button   ← factory.createButton()
+        checkbox ← factory.createCheckbox()
+    METHOD renderLoginForm()
+        button.render()
+        checkbox.render()
+
+MAIN
+    IF user prefers dark mode THEN factory ← NEW DarkThemeFactory
+    ELSE factory ← NEW LightThemeFactory
+    app ← NEW Application(factory)
+    app.renderLoginForm()            // widgets always come from one theme
+</script>
+<script type="text/plain" id="code-abstract-factory">
+// Abstract products: every theme must supply these
+class Button {
+  render() { throw new Error("render() not implemented"); }
+}
+class Checkbox {
+  render() { throw new Error("render() not implemented"); }
+}
+
+// Light theme family
+class LightButton extends Button {
+  render() { return "[ Sign in ]   dark text on a white button"; }
+}
+class LightCheckbox extends Checkbox {
+  render() { return "[x] Remember me   grey border"; }
+}
+
+// Dark theme family
+class DarkButton extends Button {
+  render() { return "[ Sign in ]   white text on a charcoal button"; }
+}
+class DarkCheckbox extends Checkbox {
+  render() { return "[x] Remember me   teal border"; }
+}
+
+// Abstract factory and its concrete factories
+class UIFactory {
+  createButton() { throw new Error("createButton() not implemented"); }
+  createCheckbox() { throw new Error("createCheckbox() not implemented"); }
+}
+class LightThemeFactory extends UIFactory {
+  createButton() { return new LightButton(); }
+  createCheckbox() { return new LightCheckbox(); }
+}
+class DarkThemeFactory extends UIFactory {
+  createButton() { return new DarkButton(); }
+  createCheckbox() { return new DarkCheckbox(); }
+}
+
+// Client: only knows UIFactory, Button and Checkbox
+class Application {
+  constructor(factory) {
+    this.button = factory.createButton();
+    this.checkbox = factory.createCheckbox();
+  }
+  renderLoginForm() {
+    console.log("  " + this.button.render());
+    console.log("  " + this.checkbox.render());
+  }
+}
+
+// The theme is chosen once; every widget then matches automatically
+for (const theme of ["light", "dark"]) {
+  const factory = theme === "dark" ? new DarkThemeFactory() : new LightThemeFactory();
+  console.log(`Login form, ${theme} theme:`);
+  new Application(factory).renderLoginForm();
+}
+</script>
+
+<script type="text/plain" id="pseudo-builder">
+CLASS Pizza
+    FIELDS size, crust, sauce, toppings
+    METHOD describe()
+
+INTERFACE PizzaBuilder
+    METHOD setSize(size)      RETURNS PizzaBuilder
+    METHOD setCrust(crust)    RETURNS PizzaBuilder
+    METHOD setSauce(sauce)    RETURNS PizzaBuilder
+    METHOD addTopping(name)   RETURNS PizzaBuilder
+    METHOD build()            RETURNS Pizza
+
+CLASS StandardPizzaBuilder IMPLEMENTS PizzaBuilder
+    FIELD pizza ← NEW Pizza
+    METHOD setSize(size)
+        pizza.size ← size
+        RETURN this                    // returning the builder enables chaining
+    // setCrust, setSauce and addTopping follow the same shape
+    METHOD build()
+        finished ← pizza
+        pizza ← NEW Pizza              // reset, ready for the next order
+        RETURN finished
+
+CLASS PizzaMenu                        // the director: knows recipes, not assembly
+    METHOD makeMargherita(builder)
+        RETURN builder.setSize("medium").setCrust("thin")
+                      .addTopping("mozzarella").addTopping("basil")
+                      .build()
+
+MAIN
+    builder ← NEW StandardPizzaBuilder
+    menu ← NEW PizzaMenu
+    margherita ← menu.makeMargherita(builder)
+    custom ← builder.setSize("small").setSauce("pesto")
+                    .addTopping("goat cheese").build()
+</script>
+<script type="text/plain" id="code-builder">
+// Product: the complex object being assembled
+class Pizza {
+  constructor() {
+    this.size = "medium";
+    this.crust = "classic";
+    this.sauce = "tomato";
+    this.toppings = [];
+  }
+  describe() {
+    const toppings = this.toppings.length ? this.toppings.join(", ") : "no toppings";
+    return `${this.size} ${this.crust}-crust pizza, ${this.sauce} sauce, ${toppings}`;
+  }
+}
+
+// Builder interface
+class PizzaBuilder {
+  setSize(size) { throw new Error("setSize() not implemented"); }
+  setCrust(crust) { throw new Error("setCrust() not implemented"); }
+  setSauce(sauce) { throw new Error("setSauce() not implemented"); }
+  addTopping(name) { throw new Error("addTopping() not implemented"); }
+  build() { throw new Error("build() not implemented"); }
+}
+
+// Concrete builder: each step returns `this` so calls can be chained
+class StandardPizzaBuilder extends PizzaBuilder {
+  constructor() {
+    super();
+    this.reset();
+  }
+  reset() { this.pizza = new Pizza(); return this; }
+  setSize(size) { this.pizza.size = size; return this; }
+  setCrust(crust) { this.pizza.crust = crust; return this; }
+  setSauce(sauce) { this.pizza.sauce = sauce; return this; }
+  addTopping(name) { this.pizza.toppings.push(name); return this; }
+  build() {
+    const finished = this.pizza;
+    this.reset(); // ready for the next order
+    return finished;
+  }
+}
+
+// Director: reuses the same steps for standard recipes
+class PizzaMenu {
+  makeMargherita(builder) {
+    return builder.setSize("medium").setCrust("thin")
+      .addTopping("mozzarella").addTopping("basil")
+      .build();
+  }
+  makeMeatLovers(builder) {
+    return builder.setSize("large").setCrust("stuffed")
+      .addTopping("pepperoni").addTopping("sausage").addTopping("bacon")
+      .build();
+  }
+}
+
+const builder = new StandardPizzaBuilder();
+const menu = new PizzaMenu();
+
+console.log("From the menu:");
+console.log("  " + menu.makeMargherita(builder).describe());
+console.log("  " + menu.makeMeatLovers(builder).describe());
+
+console.log("Custom order, one step at a time:");
+const custom = builder
+  .setSize("small")
+  .setSauce("pesto")
+  .addTopping("goat cheese")
+  .addTopping("roasted peppers")
+  .build();
+console.log("  " + custom.describe());
+</script>
+
+<script type="text/plain" id="pseudo-singleton">
+CLASS AppConfig
+    PRIVATE STATIC FIELD instance ← NULL
+    PRIVATE FIELD settings
+
+    PRIVATE CONSTRUCTOR()
+        load settings                // expensive: disk or network, done once
+
+    STATIC METHOD getInstance()
+        IF instance IS NULL THEN
+            instance ← NEW AppConfig
+        RETURN instance
+
+    METHOD get(key)          RETURN settings[key]
+    METHOD set(key, value)   settings[key] ← value
+
+CLASS LoginService
+    METHOD login(user)
+        url ← AppConfig.getInstance().get("apiUrl")
+
+CLASS SettingsPage
+    METHOD switchToDark()
+        AppConfig.getInstance().set("theme", "dark")
+
+CLASS ReportService
+    METHOD printHeader()
+        theme ← AppConfig.getInstance().get("theme")
+
+MAIN
+    LoginService.login("maria")
+    SettingsPage.switchToDark()
+    ReportService.printHeader()      // sees "dark": it is the same instance
+    ASSERT AppConfig.getInstance() = AppConfig.getInstance()
+</script>
+<script type="text/plain" id="code-singleton">
+class AppConfig {
+  static #instance = null;
+  static #creating = false;
+  #settings = new Map();
+
+  // JavaScript has no private constructors, so we guard it instead
+  constructor() {
+    if (!AppConfig.#creating) {
+      throw new Error("Use AppConfig.getInstance() instead of new AppConfig()");
+    }
+    console.log("(loading configuration, this happens once)");
+    this.#settings.set("apiUrl", "https://api.example.com");
+    this.#settings.set("theme", "light");
+  }
+
+  static getInstance() {
+    if (!AppConfig.#instance) {
+      AppConfig.#creating = true;
+      AppConfig.#instance = new AppConfig();
+      AppConfig.#creating = false;
+    }
+    return AppConfig.#instance;
+  }
+
+  get(key) { return this.#settings.get(key); }
+  set(key, value) { this.#settings.set(key, value); }
+}
+
+// Three unrelated parts of the app, all reaching the same object
+class LoginService {
+  login(user) {
+    const url = AppConfig.getInstance().get("apiUrl");
+    console.log(`LoginService: signing in ${user} via ${url}`);
+  }
+}
+class SettingsPage {
+  switchToDark() {
+    AppConfig.getInstance().set("theme", "dark");
+    console.log("SettingsPage: theme changed to dark");
+  }
+}
+class ReportService {
+  printHeader() {
+    const theme = AppConfig.getInstance().get("theme");
+    console.log(`ReportService: rendering the report in the ${theme} theme`);
+  }
+}
+
+new LoginService().login("maria");
+new SettingsPage().switchToDark();
+new ReportService().printHeader(); // sees the change made by SettingsPage
+
+const a = AppConfig.getInstance();
+const b = AppConfig.getInstance();
+console.log("Same instance everywhere?", a === b);
+
+try {
+  new AppConfig();
+} catch (err) {
+  console.log("Blocked:", err.message);
+}
+</script>
+
+<script type="text/plain" id="pseudo-adapter">
+INTERFACE PaymentProcessor                    // what Checkout expects
+    METHOD pay(amountInDollars)  RETURNS message
+
+CLASS LegacyPayGateway                        // existing code we can't change
+    METHOD makeTransaction(amountInCents, currencyCode)  RETURNS statusCode
+
+CLASS LegacyGatewayAdapter IMPLEMENTS PaymentProcessor
+    FIELD gateway: LegacyPayGateway
+    METHOD pay(amountInDollars)
+        cents  ← round(amountInDollars × 100)       // translate the input
+        status ← gateway.makeTransaction(cents, "USD")
+        IF status = 200 THEN RETURN "charged"       // translate the output
+        ELSE RETURN "declined"
+
+CLASS CardProcessor IMPLEMENTS PaymentProcessor
+    METHOD pay(amountInDollars)  RETURN "card charged"
+
+CLASS Checkout
+    FIELD processor: PaymentProcessor
+    METHOD complete(total)
+        PRINT processor.pay(total)            // same call for every processor
+
+MAIN
+    NEW Checkout(NEW CardProcessor).complete(42.50)
+    NEW Checkout(NEW LegacyGatewayAdapter(NEW LegacyPayGateway)).complete(19.99)
+</script>
+<script type="text/plain" id="code-adapter">
+// Target: the interface the new checkout expects
+class PaymentProcessor {
+  pay(amountInDollars) { throw new Error("pay() not implemented"); }
+}
+
+// A processor that already fits the target interface
+class CardProcessor extends PaymentProcessor {
+  pay(amountInDollars) {
+    return `Card charged $${amountInDollars.toFixed(2)}`;
+  }
+}
+
+// Adaptee: legacy gateway with an incompatible API (cents, numeric status codes)
+class LegacyPayGateway {
+  makeTransaction(amountInCents, currencyCode) {
+    console.log(`  [legacy] TXN amount=${amountInCents} currency=${currencyCode}`);
+    return amountInCents > 0 ? 200 : 400;
+  }
+}
+
+// Adapter: makes LegacyPayGateway look like a PaymentProcessor
+class LegacyGatewayAdapter extends PaymentProcessor {
+  constructor(gateway) {
+    super();
+    this.gateway = gateway;
+  }
+  pay(amountInDollars) {
+    const cents = Math.round(amountInDollars * 100);
+    const status = this.gateway.makeTransaction(cents, "USD");
+    return status === 200
+      ? `Legacy gateway charged $${amountInDollars.toFixed(2)}`
+      : "Legacy gateway declined the payment";
+  }
+}
+
+// Client: only knows about PaymentProcessor
+class Checkout {
+  constructor(processor) {
+    this.processor = processor;
+  }
+  complete(total) {
+    console.log(`Checkout total: $${total.toFixed(2)}`);
+    console.log("  " + this.processor.pay(total));
+  }
+}
+
+new Checkout(new CardProcessor()).complete(42.5);
+new Checkout(new LegacyGatewayAdapter(new LegacyPayGateway())).complete(19.99);
+</script>
+
+<script type="text/plain" id="pseudo-decorator">
+INTERFACE Beverage
+    METHOD cost()
+    METHOD description()
+
+CLASS Espresso IMPLEMENTS Beverage
+    METHOD cost()          RETURN 2.50
+    METHOD description()   RETURN "Espresso"
+
+ABSTRACT CLASS AddOnDecorator IMPLEMENTS Beverage
+    FIELD beverage: Beverage                  // the drink being wrapped
+    CONSTRUCTOR(beverage)
+    METHOD cost()          RETURN beverage.cost()
+    METHOD description()   RETURN beverage.description()
+
+CLASS Milk EXTENDS AddOnDecorator
+    METHOD cost()          RETURN beverage.cost() + 0.60
+    METHOD description()   RETURN beverage.description() + ", milk"
+
+CLASS Caramel EXTENDS AddOnDecorator          // adds 0.75
+CLASS WhippedCream EXTENDS AddOnDecorator     // adds 0.50
+
+MAIN
+    drink ← NEW Espresso
+    drink ← NEW Milk(drink)
+    drink ← NEW Caramel(NEW WhippedCream(drink))
+    PRINT drink.description(), drink.cost()   // each layer adds its own part
+</script>
+<script type="text/plain" id="code-decorator">
+// Component interface
+class Beverage {
+  cost() { throw new Error("cost() not implemented"); }
+  description() { throw new Error("description() not implemented"); }
+}
+
+// Concrete component
+class Espresso extends Beverage {
+  cost() { return 2.5; }
+  description() { return "Espresso"; }
+}
+
+// Base decorator: wraps any Beverage and is itself a Beverage
+class AddOnDecorator extends Beverage {
+  constructor(beverage) {
+    super();
+    this.beverage = beverage;
+  }
+  cost() { return this.beverage.cost(); }
+  description() { return this.beverage.description(); }
+}
+
+// Concrete decorators: each adds its own price and name
+class Milk extends AddOnDecorator {
+  cost() { return this.beverage.cost() + 0.6; }
+  description() { return this.beverage.description() + ", milk"; }
+}
+class Caramel extends AddOnDecorator {
+  cost() { return this.beverage.cost() + 0.75; }
+  description() { return this.beverage.description() + ", caramel"; }
+}
+class WhippedCream extends AddOnDecorator {
+  cost() { return this.beverage.cost() + 0.5; }
+  description() { return this.beverage.description() + ", whipped cream"; }
+}
+
+function printOrder(drink) {
+  console.log(`${drink.description()}: $${drink.cost().toFixed(2)}`);
+}
+
+let order = new Espresso();
+printOrder(order);
+
+order = new Milk(order);
+printOrder(order);
+
+order = new Caramel(new WhippedCream(order));
+printOrder(order);
+
+// Decorators can repeat: double caramel
+printOrder(new Caramel(new Caramel(new Espresso())));
+</script>
+
+<script type="text/plain" id="pseudo-facade">
+CLASS InventoryService     METHOD reserve(items), release(items)
+CLASS PaymentService       METHOD charge(card, amount)  RETURNS paymentId or NULL
+CLASS ShippingService      METHOD schedule(address)     RETURNS trackingNumber
+CLASS NotificationService  METHOD sendConfirmation(email, trackingNumber)
+
+CLASS OrderFacade
+    FIELDS inventory, payment, shipping, notifications
+
+    METHOD placeOrder(order)
+        total ← sum of item prices
+        IF NOT inventory.reserve(order.items) THEN
+            RETURN "out of stock"
+        paymentId ← payment.charge(order.card, total)
+        IF paymentId IS NULL THEN
+            inventory.release(order.items)    // undo the reservation
+            RETURN "payment declined"
+        tracking ← shipping.schedule(order.address)
+        notifications.sendConfirmation(order.email, tracking)
+        RETURN "order placed"
+
+MAIN
+    shop ← NEW OrderFacade
+    PRINT shop.placeOrder(order)              // one call instead of four services
+</script>
+<script type="text/plain" id="code-facade">
+// Subsystem: each service does one job and knows nothing about the others
+class InventoryService {
+  reserve(items) {
+    console.log(`  Inventory: reserved ${items.length} item(s)`);
+    return true;
+  }
+  release(items) {
+    console.log(`  Inventory: released ${items.length} item(s)`);
+  }
+}
+class PaymentService {
+  charge(card, amount) {
+    if (card.endsWith("0000")) {
+      console.log("  Payment: card declined");
+      return null;
+    }
+    console.log(`  Payment: charged $${amount.toFixed(2)} to card ending ${card.slice(-4)}`);
+    return "PAY-" + Math.floor(10000 + Math.random() * 90000);
+  }
+}
+class ShippingService {
+  schedule(address) {
+    console.log(`  Shipping: label created for ${address}`);
+    return "TRK-" + Math.floor(10000 + Math.random() * 90000);
+  }
+}
+class NotificationService {
+  sendConfirmation(email, tracking) {
+    console.log(`  Email: confirmation sent to ${email}, tracking ${tracking}`);
+  }
+}
+
+// Facade: one simple entry point that coordinates the subsystem
+class OrderFacade {
+  constructor() {
+    this.inventory = new InventoryService();
+    this.payment = new PaymentService();
+    this.shipping = new ShippingService();
+    this.notifications = new NotificationService();
+  }
+  placeOrder(order) {
+    const total = order.items.reduce((sum, item) => sum + item.price, 0);
+    if (!this.inventory.reserve(order.items)) return "Order failed: out of stock";
+
+    const paymentId = this.payment.charge(order.card, total);
+    if (!paymentId) {
+      this.inventory.release(order.items);
+      return "Order failed: payment declined";
+    }
+
+    const tracking = this.shipping.schedule(order.address);
+    this.notifications.sendConfirmation(order.email, tracking);
+    return `Order placed (${paymentId})`;
+  }
+}
+
+// Client code: one call, no knowledge of the four services
+const shop = new OrderFacade();
+const items = [
+  { name: "Desk lamp", price: 34.0 },
+  { name: "Notebook", price: 6.5 },
+];
+
+console.log("Order 1:");
+console.log(shop.placeOrder({ items, card: "4111111111111111", address: "12 Elm St", email: "sam@example.com" }));
+
+console.log("Order 2 (this test card is always declined):");
+console.log(shop.placeOrder({ items, card: "4000000000000000", address: "12 Elm St", email: "sam@example.com" }));
+</script>
+
+<script type="text/plain" id="pseudo-chain">
+CLASS Expense
+    FIELDS amount, purpose
+
+ABSTRACT CLASS Approver
+    FIELD next: Approver ← NULL
+    METHOD setNext(approver)
+        next ← approver
+        RETURN approver                       // allows a.setNext(b).setNext(c)
+    METHOD approve(expense)
+        IF canApprove(expense) THEN
+            RETURN "approved by " + name
+        IF next IS NOT NULL THEN
+            RETURN next.approve(expense)      // pass it along the chain
+        RETURN "rejected"
+    ABSTRACT METHOD canApprove(expense)
+
+CLASS TeamLead EXTENDS Approver
+    METHOD canApprove(expense)  RETURN expense.amount ≤ 500
+CLASS Manager EXTENDS Approver
+    METHOD canApprove(expense)  RETURN expense.amount ≤ 5,000
+CLASS Director EXTENDS Approver
+    METHOD canApprove(expense)  RETURN expense.amount ≤ 25,000
+
+MAIN
+    chain ← NEW TeamLead
+    chain.setNext(NEW Manager).setNext(NEW Director)
+    FOR EACH expense IN expenses
+        PRINT chain.approve(expense)          // the client only talks to the first link
+</script>
+<script type="text/plain" id="code-chain">
+// The request travelling along the chain
+class Expense {
+  constructor(amount, purpose) {
+    this.amount = amount;
+    this.purpose = purpose;
+  }
+}
+
+// Handler: keeps a link to the next approver and forwards what it can't handle
+class Approver {
+  constructor(name) {
+    this.name = name;
+    this.next = null;
+  }
+  setNext(approver) {
+    this.next = approver;
+    return approver; // lets you write a.setNext(b).setNext(c)
+  }
+  approve(expense) {
+    if (this.canApprove(expense)) {
+      return `Approved by ${this.name}`;
+    }
+    if (this.next) {
+      console.log(`  ${this.name}: over my limit, passing it on`);
+      return this.next.approve(expense);
+    }
+    return "Rejected: nobody in the chain can approve this amount";
+  }
+  canApprove(expense) { throw new Error("canApprove() not implemented"); }
+}
+
+// Concrete handlers: each decides for itself
+class TeamLead extends Approver {
+  constructor() { super("Team lead"); }
+  canApprove(expense) { return expense.amount <= 500; }
+}
+class Manager extends Approver {
+  constructor() { super("Manager"); }
+  canApprove(expense) { return expense.amount <= 5000; }
+}
+class Director extends Approver {
+  constructor() { super("Director"); }
+  canApprove(expense) { return expense.amount <= 25000; }
+}
+
+// Build the chain once
+const chain = new TeamLead();
+chain.setNext(new Manager()).setNext(new Director());
+
+const expenses = [
+  new Expense(120, "team lunch"),
+  new Expense(2400, "conference tickets"),
+  new Expense(18000, "new laptops"),
+  new Expense(90000, "office renovation"),
+];
+
+// The client only ever talks to the first link
+for (const expense of expenses) {
+  console.log(`$${expense.amount.toLocaleString("en-US")} for ${expense.purpose}`);
+  console.log("  " + chain.approve(expense));
+}
+</script>
+
+<script type="text/plain" id="pseudo-observer">
+INTERFACE Observer
+    METHOD update(reading)
+
+CLASS WeatherStation                          // the subject
+    PRIVATE FIELD observers ← empty list
+    METHOD subscribe(observer)     add observer to observers
+    METHOD unsubscribe(observer)   remove observer from observers
+    METHOD setReading(temperature, humidity)
+        reading ← { temperature, humidity }
+        notify()
+    PRIVATE METHOD notify()
+        FOR EACH observer IN observers
+            observer.update(reading)
+
+CLASS PhoneApp IMPLEMENTS Observer
+    METHOD update(reading)   show the temperature
+CLASS LobbyDisplay IMPLEMENTS Observer
+    METHOD update(reading)   show temperature and humidity
+CLASS HeatAlert IMPLEMENTS Observer
+    METHOD update(reading)
+        IF reading.temperature ≥ 35 THEN warn people
+
+MAIN
+    station ← NEW WeatherStation
+    station.subscribe(NEW PhoneApp)
+    station.subscribe(NEW LobbyDisplay)
+    station.subscribe(NEW HeatAlert)
+    station.setReading(22, 40)                // every subscriber is notified
+</script>
+<script type="text/plain" id="code-observer">
+// Observer interface
+class Observer {
+  update(reading) { throw new Error("update() not implemented"); }
+}
+
+// Subject: keeps a list of observers and notifies them on every change
+class WeatherStation {
+  #observers = [];
+  #reading = null;
+
+  subscribe(observer) { this.#observers.push(observer); }
+  unsubscribe(observer) {
+    this.#observers = this.#observers.filter((o) => o !== observer);
+  }
+  setReading(temperature, humidity) {
+    this.#reading = { temperature, humidity };
+    console.log(`Station: new reading ${temperature}°C, ${humidity}% humidity`);
+    this.#notify();
+  }
+  #notify() {
+    for (const observer of this.#observers) observer.update(this.#reading);
+  }
+}
+
+// Concrete observers: each reacts in its own way
+class PhoneApp extends Observer {
+  update({ temperature }) {
+    console.log(`  Phone app: widget now shows ${temperature}°C`);
+  }
+}
+class LobbyDisplay extends Observer {
+  update({ temperature, humidity }) {
+    console.log(`  Lobby display: ${temperature}°C | ${humidity}%`);
+  }
+}
+class HeatAlert extends Observer {
+  update({ temperature }) {
+    if (temperature >= 35) console.log("  Heat alert: over 35°C, stay hydrated");
+  }
+}
+
+const station = new WeatherStation();
+const phone = new PhoneApp();
+station.subscribe(phone);
+station.subscribe(new LobbyDisplay());
+station.subscribe(new HeatAlert());
+
+station.setReading(22, 40);
+station.setReading(36, 25);
+
+console.log("(the phone app unsubscribes)");
+station.unsubscribe(phone);
+station.setReading(31, 30);
+</script>
+
+<script type="text/plain" id="pseudo-command">
+INTERFACE Command
+    METHOD execute()
+    METHOD undo()
+
+CLASS Light                                   // receiver
+    METHOD turnOn(), turnOff()
+CLASS Thermostat                              // receiver
+    METHOD setTemperature(t)
+
+CLASS TurnOnLightCommand IMPLEMENTS Command
+    FIELD light
+    METHOD execute()   light.turnOn()
+    METHOD undo()      light.turnOff()
+
+CLASS SetTemperatureCommand IMPLEMENTS Command
+    FIELDS thermostat, target, previous
+    METHOD execute()
+        previous ← thermostat.temperature     // remember it for undo
+        thermostat.setTemperature(target)
+    METHOD undo()
+        thermostat.setTemperature(previous)
+
+CLASS RemoteControl                           // invoker
+    PRIVATE FIELD history ← empty stack
+    METHOD press(command)
+        command.execute()
+        PUSH command ONTO history
+    METHOD undoLast()
+        IF history is empty THEN RETURN
+        command ← POP history
+        command.undo()
+
+MAIN
+    remote.press(NEW TurnOnLightCommand(kitchenLight))
+    remote.press(NEW SetTemperatureCommand(thermostat, 23))
+    remote.undoLast()                         // back to the previous temperature
+</script>
+<script type="text/plain" id="code-command">
+// Receivers: the devices that do the real work
+class Light {
+  constructor(room) {
+    this.room = room;
+    this.isOn = false;
+  }
+  turnOn() { this.isOn = true; console.log(`  ${this.room} light is ON`); }
+  turnOff() { this.isOn = false; console.log(`  ${this.room} light is OFF`); }
+}
+class Thermostat {
+  constructor() { this.temperature = 20; }
+  setTemperature(t) {
+    this.temperature = t;
+    console.log(`  Thermostat set to ${t}°C`);
+  }
+}
+
+// Command interface
+class Command {
+  execute() { throw new Error("execute() not implemented"); }
+  undo() { throw new Error("undo() not implemented"); }
+}
+
+// Concrete commands: each knows how to do and undo one action
+class TurnOnLightCommand extends Command {
+  constructor(light) {
+    super();
+    this.light = light;
+  }
+  execute() { this.light.turnOn(); }
+  undo() { this.light.turnOff(); }
+}
+class SetTemperatureCommand extends Command {
+  constructor(thermostat, target) {
+    super();
+    this.thermostat = thermostat;
+    this.target = target;
+    this.previous = null;
+  }
+  execute() {
+    this.previous = this.thermostat.temperature; // remember it for undo
+    this.thermostat.setTemperature(this.target);
+  }
+  undo() { this.thermostat.setTemperature(this.previous); }
+}
+
+// Invoker: runs commands and keeps history, knows nothing about devices
+class RemoteControl {
+  #history = [];
+  press(command) {
+    command.execute();
+    this.#history.push(command);
+  }
+  undoLast() {
+    const command = this.#history.pop();
+    if (!command) {
+      console.log("  Nothing left to undo");
+      return;
+    }
+    command.undo();
+  }
+}
+
+const remote = new RemoteControl();
+const kitchen = new Light("Kitchen");
+const thermostat = new Thermostat();
+
+console.log("Pressing buttons:");
+remote.press(new TurnOnLightCommand(kitchen));
+remote.press(new SetTemperatureCommand(thermostat, 23));
+remote.press(new SetTemperatureCommand(thermostat, 25));
+
+console.log("Pressing undo four times:");
+remote.undoLast();
+remote.undoLast();
+remote.undoLast();
+remote.undoLast();
+</script>
+
+<script>
+/* ============================ Pattern catalogue ============================ */
+const PATTERNS = [
+  {
+    id: "abstract-factory",
+    name: "Abstract Factory",
+    cat: "creational",
+    short: "Matching light and dark UI widgets",
+    intent: "Create families of related objects that belong together, without the client ever naming their concrete classes.",
+    scenario: "An app supports light and dark themes, and every button and checkbox on screen must come from the same theme or the interface looks broken. The app picks one theme factory at startup and asks it for widgets, so a mismatched pair is impossible.",
+    roles: [
+      ["Abstract factory", "UIFactory"],
+      ["Concrete factories", "LightThemeFactory, DarkThemeFactory"],
+      ["Abstract products", "Button, Checkbox"],
+      ["Concrete products", "LightButton, DarkCheckbox, and so on"],
+      ["Client", "Application"],
+    ],
+    tryThis: "Add a HighContrastThemeFactory with its own button and checkbox, then pass it to Application. Nothing inside Application has to change.",
+    diagram: {
+      classes: [
+        { id: "app", name: "Application", row: 0, col: 1, fields: ["-button: Button", "-checkbox: Checkbox"], methods: ["+Application(factory: UIFactory)", "+renderLoginForm()"] },
+        { id: "light", name: "LightThemeFactory", row: 1, col: 0, methods: ["+createButton(): Button", "+createCheckbox(): Checkbox"] },
+        { id: "uif", name: "UIFactory", stereo: "interface", row: 1, col: 1, methods: ["+createButton(): Button", "+createCheckbox(): Checkbox"] },
+        { id: "dark", name: "DarkThemeFactory", row: 1, col: 2, methods: ["+createButton(): Button", "+createCheckbox(): Checkbox"] },
+        { id: "lbtn", name: "LightButton", row: 2, col: 0, methods: ["+render(): string"] },
+        { id: "btn", name: "Button", stereo: "interface", row: 2, col: 1, methods: ["+render(): string"] },
+        { id: "dbtn", name: "DarkButton", row: 2, col: 2, methods: ["+render(): string"] },
+        { id: "lchk", name: "LightCheckbox", row: 3, col: 0, methods: ["+render(): string"] },
+        { id: "chk", name: "Checkbox", stereo: "interface", row: 3, col: 1, methods: ["+render(): string"] },
+        { id: "dchk", name: "DarkCheckbox", row: 3, col: 2, methods: ["+render(): string"] },
+      ],
+      edges: [
+        { from: "app", to: "uif", type: "association", label: "uses" },
+        { from: "light", to: "uif", type: "implements" },
+        { from: "dark", to: "uif", type: "implements" },
+        { from: "lbtn", to: "btn", type: "implements" },
+        { from: "dbtn", to: "btn", type: "implements" },
+        { from: "lchk", to: "chk", type: "implements" },
+        { from: "dchk", to: "chk", type: "implements" },
+        { from: "light", to: "lbtn", type: "dependency", route: "left", label: "creates" },
+        { from: "light", to: "lchk", type: "dependency", route: "left" },
+        { from: "dark", to: "dbtn", type: "dependency", route: "right", label: "creates" },
+        { from: "dark", to: "dchk", type: "dependency", route: "right" },
+      ],
+    },
+  },
+  {
+    id: "builder",
+    name: "Builder",
+    cat: "creational",
+    short: "Ordering a custom pizza",
+    intent: "Construct a complex object step by step, so the same construction process can produce different results.",
+    scenario: "A pizza has many optional parts: size, crust, sauce, and any number of toppings. A constructor with eight parameters would be unreadable and error-prone. A builder lets code add one part at a time, and a menu class reuses the same steps for its standard recipes.",
+    roles: [
+      ["Builder", "PizzaBuilder"],
+      ["Concrete builder", "StandardPizzaBuilder"],
+      ["Product", "Pizza"],
+      ["Director", "PizzaMenu"],
+    ],
+    tryThis: "Add a setCheese() step to the builder, then use it in a new makeFourCheese() recipe on PizzaMenu.",
+    diagram: {
+      classes: [
+        { id: "menu", name: "PizzaMenu", row: 0, col: 0, methods: ["+makeMargherita(b: PizzaBuilder): Pizza", "+makeMeatLovers(b: PizzaBuilder): Pizza"] },
+        { id: "pb", name: "PizzaBuilder", stereo: "interface", row: 0, col: 1, methods: ["+setSize(size): PizzaBuilder", "+setCrust(crust): PizzaBuilder", "+setSauce(sauce): PizzaBuilder", "+addTopping(name): PizzaBuilder", "+build(): Pizza"] },
+        { id: "spb", name: "StandardPizzaBuilder", row: 1, col: 1, fields: ["-pizza: Pizza"], methods: ["+reset(): PizzaBuilder", "+setSize(size): PizzaBuilder", "+setCrust(crust): PizzaBuilder", "+setSauce(sauce): PizzaBuilder", "+addTopping(name): PizzaBuilder", "+build(): Pizza"] },
+        { id: "pizza", name: "Pizza", row: 1, col: 2, fields: ["+size: string", "+crust: string", "+sauce: string", "+toppings: string[]"], methods: ["+describe(): string"] },
+      ],
+      edges: [
+        { from: "menu", to: "pb", type: "association", label: "directs" },
+        { from: "spb", to: "pb", type: "implements" },
+        { from: "spb", to: "pizza", type: "dependency", label: "creates" },
+      ],
+    },
+  },
+  {
+    id: "singleton",
+    name: "Singleton",
+    cat: "creational",
+    short: "One shared app configuration",
+    intent: "Guarantee that a class has exactly one instance, and give every part of the app the same way to reach it.",
+    scenario: "Settings such as the API address and the current theme are loaded once and must be identical everywhere. If two parts of the app each created their own copy, a change made on the settings page would never reach the report screen.",
+    roles: [
+      ["Singleton", "AppConfig"],
+      ["Clients", "LoginService, SettingsPage, ReportService"],
+    ],
+    tryThis: "Delete the if line in getInstance() and its closing brace, keeping the three lines inside. Run again: the configuration loads repeatedly, the theme change is lost, and the identity check prints false.",
+    diagram: {
+      classes: [
+        { id: "login", name: "LoginService", row: 0, col: 0, methods: ["+login(user)"] },
+        { id: "settings", name: "SettingsPage", row: 0, col: 1, methods: ["+switchToDark()"] },
+        { id: "report", name: "ReportService", row: 0, col: 2, methods: ["+printHeader()"] },
+        { id: "config", name: "AppConfig", row: 1, col: 1, fields: ["-static instance: AppConfig", "-settings: Map"], methods: ["-constructor()", "+static getInstance(): AppConfig", "+get(key): any", "+set(key, value)"] },
+      ],
+      edges: [
+        { from: "login", to: "config", type: "dependency", label: "getInstance()", labelAt: "start" },
+        { from: "settings", to: "config", type: "dependency", label: "getInstance()" },
+        { from: "report", to: "config", type: "dependency", label: "getInstance()", labelAt: "start" },
+        { from: "config", to: "config", type: "association", label: "instance" },
+      ],
+    },
+  },
+  {
+    id: "adapter",
+    name: "Adapter",
+    cat: "structural",
+    short: "Plugging in a legacy payment gateway",
+    intent: "Let a class with an incompatible interface work with code that expects a different one.",
+    scenario: "A new checkout expects every payment processor to offer pay(amountInDollars). The company still relies on an old gateway that charges in cents and returns numeric status codes. Rather than rewrite either side, an adapter translates between them.",
+    roles: [
+      ["Target", "PaymentProcessor"],
+      ["Adaptee", "LegacyPayGateway"],
+      ["Adapter", "LegacyGatewayAdapter"],
+      ["Client", "Checkout"],
+    ],
+    tryThis: "Invent a wallet API whose only method is sendFunds(amountAsText), write a WalletAdapter for it, and pass that to Checkout.",
+    diagram: {
+      classes: [
+        { id: "checkout", name: "Checkout", row: 0, col: 0, fields: ["-processor: PaymentProcessor"], methods: ["+complete(total: number)"] },
+        { id: "pp", name: "PaymentProcessor", stereo: "interface", row: 0, col: 1.5, methods: ["+pay(amountInDollars): string"] },
+        { id: "card", name: "CardProcessor", row: 1, col: 1, methods: ["+pay(amountInDollars): string"] },
+        { id: "adapter", name: "LegacyGatewayAdapter", row: 1, col: 2, fields: ["-gateway: LegacyPayGateway"], methods: ["+pay(amountInDollars): string"] },
+        { id: "legacy", name: "LegacyPayGateway", row: 2, col: 2, methods: ["+makeTransaction(cents, currency): number"] },
+      ],
+      edges: [
+        { from: "checkout", to: "pp", type: "association", label: "uses" },
+        { from: "card", to: "pp", type: "implements" },
+        { from: "adapter", to: "pp", type: "implements" },
+        { from: "adapter", to: "legacy", type: "association", label: "wraps" },
+      ],
+    },
+  },
+  {
+    id: "decorator",
+    name: "Decorator",
+    cat: "structural",
+    short: "Coffee with add-ons",
+    intent: "Add responsibilities to an object at runtime by wrapping it, instead of creating a subclass for every combination.",
+    scenario: "A coffee shop sells espresso with any combination of milk, caramel, and whipped cream. A subclass for every combination would multiply out of control. Instead, each add-on wraps the drink, adds its own price and name, and add-ons can be stacked in any order.",
+    roles: [
+      ["Component", "Beverage"],
+      ["Concrete component", "Espresso"],
+      ["Base decorator", "AddOnDecorator"],
+      ["Concrete decorators", "Milk, Caramel, WhippedCream"],
+    ],
+    tryThis: "Add an OatMilk decorator that costs $0.80, or a LargeSize decorator that multiplies the wrapped price by 1.4.",
+    diagram: {
+      classes: [
+        { id: "bev", name: "Beverage", stereo: "interface", row: 0, col: 1, methods: ["+cost(): number", "+description(): string"] },
+        { id: "esp", name: "Espresso", row: 1, col: 0, methods: ["+cost(): number", "+description(): string"] },
+        { id: "dec", name: "AddOnDecorator", stereo: "abstract", abstract: true, row: 1, col: 2, fields: ["#beverage: Beverage"], methods: ["+AddOnDecorator(b: Beverage)", "+cost(): number", "+description(): string"] },
+        { id: "milk", name: "Milk", row: 2, col: 1, methods: ["+cost(): number", "+description(): string"] },
+        { id: "caramel", name: "Caramel", row: 2, col: 2, methods: ["+cost(): number", "+description(): string"] },
+        { id: "whip", name: "WhippedCream", row: 2, col: 3, methods: ["+cost(): number", "+description(): string"] },
+      ],
+      edges: [
+        { from: "esp", to: "bev", type: "implements" },
+        { from: "dec", to: "bev", type: "implements" },
+        { from: "dec", to: "bev", type: "aggregation", route: "right", label: "wraps" },
+        { from: "milk", to: "dec", type: "extends" },
+        { from: "caramel", to: "dec", type: "extends" },
+        { from: "whip", to: "dec", type: "extends" },
+      ],
+    },
+  },
+  {
+    id: "facade",
+    name: "Facade",
+    cat: "structural",
+    short: "One-call order checkout",
+    intent: "Give a complex subsystem one simple front door.",
+    scenario: "Placing an order touches inventory, payment, shipping, and email. Asking every screen to call those four services in the right order, and to clean up when payment fails, would copy the same logic everywhere. The facade does all of it in one call.",
+    roles: [
+      ["Facade", "OrderFacade"],
+      ["Subsystem", "InventoryService, PaymentService, ShippingService, NotificationService"],
+      ["Client", "The code that calls placeOrder()"],
+    ],
+    tryThis: "Add a LoyaltyService that awards points after shipping, and call it from placeOrder(). The client code at the bottom stays exactly the same.",
+    diagram: {
+      rowGap: 82,
+      classes: [
+        { id: "client", name: "Client", row: 0, col: 1.5 },
+        { id: "facade", name: "OrderFacade", row: 1, col: 1.5, fields: ["-inventory: InventoryService", "-payment: PaymentService", "-shipping: ShippingService", "-notifications: NotificationService"], methods: ["+placeOrder(order): string"] },
+        { id: "inv", name: "InventoryService", row: 2, col: 0, methods: ["+reserve(items): boolean", "+release(items)"] },
+        { id: "pay", name: "PaymentService", row: 2, col: 1, methods: ["+charge(card, amount): string"] },
+        { id: "ship", name: "ShippingService", row: 2, col: 2, methods: ["+schedule(address): string"] },
+        { id: "notif", name: "NotificationService", row: 2, col: 3, methods: ["+sendConfirmation(email, tracking)"] },
+      ],
+      edges: [
+        { from: "client", to: "facade", type: "association", label: "placeOrder()" },
+        { from: "facade", to: "inv", type: "association", label: "1 reserve()" },
+        { from: "facade", to: "pay", type: "association", label: "2 charge()" },
+        { from: "facade", to: "ship", type: "association", label: "3 schedule()" },
+        { from: "facade", to: "notif", type: "association", label: "4 sendConfirmation()" },
+      ],
+      groups: [{ label: "Order subsystem", members: ["inv", "pay", "ship", "notif"] }],
+    },
+  },
+  {
+    id: "chain-of-responsibility",
+    code: "chain",
+    name: "Chain of Responsibility",
+    cat: "behavioral",
+    short: "Expense approvals by amount",
+    intent: "Pass a request along a chain of handlers until one of them deals with it.",
+    scenario: "Expenses need approval, and who may approve depends on the amount. An employee submits to their team lead; anything beyond that person's limit moves up to the manager, then the director. The person submitting never needs to know who finally signs off.",
+    roles: [
+      ["Handler", "Approver"],
+      ["Concrete handlers", "TeamLead, Manager, Director"],
+      ["Request", "Expense"],
+      ["Client", "The loop that submits expenses"],
+    ],
+    tryThis: "Write a FinanceReview handler that approves anything up to $10,000, and insert it between Manager and Director by changing only the setNext() calls.",
+    diagram: {
+      classes: [
+        { id: "client", name: "Client", row: 0, col: 0 },
+        { id: "approver", name: "Approver", stereo: "abstract", abstract: true, row: 0, col: 2, fields: ["#name: string", "-next: Approver"], methods: ["+setNext(a: Approver): Approver", "+approve(e: Expense): string", "#canApprove(e: Expense): boolean"] },
+        { id: "expense", name: "Expense", row: 1, col: 0, fields: ["+amount: number", "+purpose: string"] },
+        { id: "lead", name: "TeamLead", row: 1, col: 1, methods: ["#canApprove(e): amount ≤ 500"] },
+        { id: "mgr", name: "Manager", row: 1, col: 2, methods: ["#canApprove(e): amount ≤ 5,000"] },
+        { id: "dir", name: "Director", row: 1, col: 3, methods: ["#canApprove(e): amount ≤ 25,000"] },
+      ],
+      edges: [
+        { from: "client", to: "approver", type: "association", label: "submits to" },
+        { from: "client", to: "expense", type: "dependency", label: "creates" },
+        { from: "lead", to: "approver", type: "extends" },
+        { from: "mgr", to: "approver", type: "extends" },
+        { from: "dir", to: "approver", type: "extends" },
+        { from: "approver", to: "approver", type: "association", label: "next" },
+      ],
+    },
+  },
+  {
+    id: "observer",
+    name: "Observer",
+    cat: "behavioral",
+    short: "Weather station updates",
+    intent: "When one object changes, automatically notify every object that depends on it.",
+    scenario: "A weather station publishes readings. A phone app, a lobby display, and a heat alert all need them, and new screens may be added later. Each one subscribes to the station, which notifies all subscribers whenever a new reading arrives.",
+    roles: [
+      ["Subject", "WeatherStation"],
+      ["Observer", "Observer"],
+      ["Concrete observers", "PhoneApp, LobbyDisplay, HeatAlert"],
+    ],
+    tryThis: "Add a SmartBlinds observer that closes the blinds above 30°C and opens them again below 25°C.",
+    diagram: {
+      classes: [
+        { id: "station", name: "WeatherStation", row: 0, col: 0, fields: ["-observers: Observer[]", "-reading: Reading"], methods: ["+subscribe(o: Observer)", "+unsubscribe(o: Observer)", "+setReading(temp, humidity)", "-notify()"] },
+        { id: "obs", name: "Observer", stereo: "interface", row: 0, col: 2, methods: ["+update(reading)"] },
+        { id: "phone", name: "PhoneApp", row: 1, col: 1, methods: ["+update(reading)"] },
+        { id: "lobby", name: "LobbyDisplay", row: 1, col: 2, methods: ["+update(reading)"] },
+        { id: "heat", name: "HeatAlert", row: 1, col: 3, methods: ["+update(reading)"] },
+      ],
+      edges: [
+        { from: "station", to: "obs", type: "aggregation", label: "notifies 0..*" },
+        { from: "phone", to: "obs", type: "implements" },
+        { from: "lobby", to: "obs", type: "implements" },
+        { from: "heat", to: "obs", type: "implements" },
+      ],
+    },
+  },
+  {
+    id: "command",
+    name: "Command",
+    cat: "behavioral",
+    short: "Smart home remote with undo",
+    intent: "Turn a request into an object, so it can be stored, queued, logged, or undone.",
+    scenario: "A smart home remote has buttons for the lights and the thermostat. Each button press becomes a command object that knows how to perform its action and how to reverse it, so the remote can offer undo without knowing anything about the devices.",
+    roles: [
+      ["Command", "Command"],
+      ["Concrete commands", "TurnOnLightCommand, SetTemperatureCommand"],
+      ["Receivers", "Light, Thermostat"],
+      ["Invoker", "RemoteControl"],
+    ],
+    tryThis: "Add a MacroCommand that holds a list of commands, runs them all with one button press, and undoes them in reverse order.",
+    diagram: {
+      classes: [
+        { id: "remote", name: "RemoteControl", row: 0, col: 0, fields: ["-history: Command[]"], methods: ["+press(cmd: Command)", "+undoLast()"] },
+        { id: "cmd", name: "Command", stereo: "interface", row: 0, col: 2, methods: ["+execute()", "+undo()"] },
+        { id: "lightCmd", name: "TurnOnLightCommand", row: 1, col: 1, fields: ["-light: Light"], methods: ["+execute()", "+undo()"] },
+        { id: "tempCmd", name: "SetTemperatureCommand", row: 1, col: 3, fields: ["-thermostat: Thermostat", "-target: number", "-previous: number"], methods: ["+execute()", "+undo()"] },
+        { id: "light", name: "Light", row: 2, col: 1, fields: ["+room: string", "+isOn: boolean"], methods: ["+turnOn()", "+turnOff()"] },
+        { id: "thermo", name: "Thermostat", row: 2, col: 3, fields: ["+temperature: number"], methods: ["+setTemperature(t)"] },
+      ],
+      edges: [
+        { from: "remote", to: "cmd", type: "aggregation", label: "history 0..*" },
+        { from: "lightCmd", to: "cmd", type: "implements" },
+        { from: "tempCmd", to: "cmd", type: "implements" },
+        { from: "lightCmd", to: "light", type: "association", label: "controls" },
+        { from: "tempCmd", to: "thermo", type: "association", label: "controls" },
+      ],
+    },
+  },
+];
+
+const CATS = [
+  { key: "creational", label: "Creational" },
+  { key: "structural", label: "Structural" },
+  { key: "behavioral", label: "Behavioral" },
+];
+
+/* ============================ Helpers ============================ */
+const $ = (sel) => document.querySelector(sel);
+const escText = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escAttr = (s) => escText(s).replace(/"/g, "&quot;");
+const readBlock = (id) => {
+  const el = document.getElementById(id);
+  return el ? el.textContent.replace(/^\n/, "").replace(/\s+$/, "") : "";
+};
+PATTERNS.forEach((p) => {
+  const key = p.code || p.id;
+  p.pseudo = readBlock("pseudo-" + key);
+  p.source = readBlock("code-" + key);
+});
+
+/* ============================ UML diagram renderer ============================ */
+const CHAR = { name: 7.8, mem: 7.2, stereo: 6.6, label: 6.6 };
+const LINE_H = 17;
+
+function measureBox(c) {
+  const fields = c.fields || [], methods = c.methods || [];
+  const widest = Math.max(
+    c.name.length * CHAR.name,
+    c.stereo ? (c.stereo.length + 2) * CHAR.stereo : 0,
+    ...fields.map((l) => l.length * CHAR.mem),
+    ...methods.map((l) => l.length * CHAR.mem)
+  );
+  c.w = Math.max(150, Math.ceil(widest + 30));
+  c.headH = c.stereo ? 44 : 32;
+  let h = c.headH;
+  if (fields.length) h += 10 + fields.length * LINE_H;
+  if (methods.length) h += 10 + methods.length * LINE_H;
+  if (!fields.length && !methods.length) h += 14;
+  c.h = h;
+}
+
+function renderDiagram(spec) {
+  const colGap = spec.colGap || 64;
+  const rowGap = spec.rowGap || 74;
+  const classes = spec.classes.map((c) => ({ ...c }));
+  const byId = Object.fromEntries(classes.map((c) => [c.id, c]));
+  classes.forEach(measureBox);
+
+  // Grid layout: column widths and row heights from the boxes they contain
+  const rows = Math.max(...classes.map((c) => c.row)) + 1;
+  const cols = Math.max(...classes.map((c) => Math.ceil(c.col))) + 1;
+  const colW = Array(cols).fill(120), rowH = Array(rows).fill(40);
+  classes.forEach((c) => {
+    if (Number.isInteger(c.col)) colW[c.col] = Math.max(colW[c.col], c.w);
+    rowH[c.row] = Math.max(rowH[c.row], c.h);
+  });
+  const colC = []; let x = 0;
+  colW.forEach((w, i) => { colC[i] = x + w / 2; x += w + colGap; });
+  const rowT = []; let y = 0;
+  rowH.forEach((h, i) => { rowT[i] = y; y += h + rowGap; });
+  classes.forEach((c) => {
+    const f = Math.floor(c.col), t = c.col - f;
+    c.cx = t ? colC[f] + (colC[f + 1] - colC[f]) * t : colC[f];
+    c.x = c.cx - c.w / 2;
+    c.y = rowT[c.row];
+    c.cy = c.y + c.h / 2;
+  });
+
+  const b = { x1: Infinity, y1: Infinity, x2: -Infinity, y2: -Infinity };
+  const grow = (x1, y1, x2, y2) => {
+    b.x1 = Math.min(b.x1, x1); b.y1 = Math.min(b.y1, y1);
+    b.x2 = Math.max(b.x2, x2); b.y2 = Math.max(b.y2, y2);
+  };
+  classes.forEach((c) => grow(c.x, c.y, c.x + c.w, c.y + c.h));
+
+  // Groups (drawn behind everything)
+  let groupSvg = "";
+  (spec.groups || []).forEach((g) => {
+    const ms = g.members.map((m) => byId[m]);
+    const gx1 = Math.min(...ms.map((m) => m.x)) - 16;
+    const gy1 = Math.min(...ms.map((m) => m.y)) - 10;
+    const gx2 = Math.max(...ms.map((m) => m.x + m.w)) + 16;
+    const gy2 = Math.max(...ms.map((m) => m.y + m.h)) + 16;
+    groupSvg += `<rect class="grp" x="${gx1}" y="${gy1}" width="${gx2 - gx1}" height="${gy2 - gy1}" rx="8"/>`;
+    groupSvg += `<text class="t-grp" x="${gx1 + 2}" y="${gy2 + 19}">${escText(g.label)}</text>`;
+    grow(gx1, gy1, gx2, gy2 + 26);
+  });
+
+  // Boxes
+  let boxSvg = "";
+  classes.forEach((c) => {
+    const { x, y, w, h, headH } = c, r = 4;
+    let s = `<g class="cls">`;
+    s += `<rect class="box-bg" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
+    s += `<path class="box-head" d="M${x},${y + headH} V${y + r} Q${x},${y} ${x + r},${y} H${x + w - r} Q${x + w},${y} ${x + w},${y + r} V${y + headH} Z"/>`;
+    if (c.stereo) s += `<text class="t-stereo" x="${c.cx}" y="${y + 17}" text-anchor="middle">«${escText(c.stereo)}»</text>`;
+    s += `<text class="t-name${c.abstract ? " is-abstract" : ""}" x="${c.cx}" y="${y + (c.stereo ? 35 : 21)}" text-anchor="middle">${escText(c.name)}</text>`;
+    let yy = y + headH;
+    s += `<line class="sep" x1="${x}" y1="${yy}" x2="${x + w}" y2="${yy}"/>`;
+    const comps = [c.fields || [], c.methods || []].filter((a) => a.length);
+    comps.forEach((lines, ci) => {
+      lines.forEach((line, i) => {
+        s += `<text class="t-mem" x="${x + 14}" y="${yy + 17 + i * LINE_H}">${escText(line)}</text>`;
+      });
+      yy += 10 + lines.length * LINE_H;
+      if (ci < comps.length - 1) s += `<line class="sep" x1="${x}" y1="${yy}" x2="${x + w}" y2="${yy}"/>`;
+    });
+    s += `<rect class="box-line" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
+    boxSvg += s + `</g>`;
+  });
+
+  // Edges
+  let edgeSvg = "", labelSvg = "";
+  spec.edges.forEach((e) => {
+    const A = byId[e.from], B = byId[e.to];
+    let d, lx, ly, anchor = "start";
+    const route = e.route || "auto";
+
+    if (A === B) {
+      const x0 = A.x + A.w, y1 = A.y + A.h * 0.3, y2 = A.y + A.h * 0.66, xo = x0 + 38;
+      d = `M${x0},${y1} H${xo} V${y2} H${x0}`;
+      lx = xo + 7; ly = (y1 + y2) / 2 + 4;
+      grow(x0, y1, xo, y2);
+    } else if (route === "left" || route === "right") {
+      const left = route === "left";
+      const xa = left ? A.x : A.x + A.w, xb = left ? B.x : B.x + B.w;
+      const xo = left ? Math.min(xa, xb) - 30 : Math.max(xa, xb) + 30;
+      d = `M${xa},${A.cy} H${xo} V${B.cy} H${xb}`;
+      lx = left ? xo - 7 : xo + 7; ly = (A.cy + B.cy) / 2 + 4; anchor = left ? "end" : "start";
+      grow(xo, Math.min(A.cy, B.cy), xo, Math.max(A.cy, B.cy));
+    } else if (A.row === B.row) {
+      const yy = A.y + Math.min(A.h, B.h) / 2;
+      const ltr = A.cx < B.cx;
+      const x1 = ltr ? A.x + A.w : A.x, x2 = ltr ? B.x : B.x + B.w;
+      d = `M${x1},${yy} H${x2}`;
+      lx = (x1 + x2) / 2; ly = yy - 8; anchor = "middle";
+    } else {
+      const down = A.y < B.y;
+      const sy = down ? A.y + A.h : A.y;
+      const ey = down ? B.y : B.y + B.h;
+      const lower = down ? B : A;
+      const midY = lower.y - rowGap / 2;
+      if (Math.abs(A.cx - B.cx) < 1) {
+        d = `M${A.cx},${sy} V${ey}`;
+        const len = Math.abs(ey - sy);
+        lx = A.cx + 8; ly = Math.min(sy, ey) + (len < 100 ? 19 : len * 0.3 + 4);
+      } else {
+        d = `M${A.cx},${sy} V${midY} H${B.cx} V${ey}`;
+        if (e.labelAt === "start") { lx = A.cx + 8; ly = Math.min(sy, midY) + 19; }
+        else { lx = B.cx + 8; ly = midY + (ey - midY) * 0.42 + 4; }
+      }
+    }
+
+    const dashed = e.type === "implements" || e.type === "dependency";
+    let markers;
+    if (e.type === "aggregation") markers = `marker-start="url(#mk-dia)"`;
+    else if (e.type === "implements" || e.type === "extends") markers = `marker-end="url(#mk-tri)"`;
+    else markers = `marker-end="url(#mk-arr)"`;
+    edgeSvg += `<path class="edge${dashed ? " e-dash" : ""}" d="${d}" ${markers}/>`;
+
+    if (e.label) {
+      const lw = e.label.length * CHAR.label;
+      labelSvg += `<text class="t-label" x="${lx}" y="${ly}" text-anchor="${anchor}">${escText(e.label)}</text>`;
+      const lx1 = anchor === "end" ? lx - lw : anchor === "middle" ? lx - lw / 2 : lx;
+      grow(lx1, ly - 11, lx1 + lw, ly + 4);
+    }
+  });
+
+  const pad = 18;
+  const vx = b.x1 - pad, vy = b.y1 - pad, vw = b.x2 - b.x1 + pad * 2, vh = b.y2 - b.y1 + pad * 2;
+  const minW = Math.min(vw, 620);
+  return `<svg viewBox="${vx} ${vy} ${vw} ${vh}" width="${vw}" style="width:100%;max-width:${vw}px;min-width:${minW}px" role="img" aria-label="${escAttr("UML class diagram showing " + spec.classes.map((c) => c.name).join(", "))}">${groupSvg}${boxSvg}${edgeSvg}${labelSvg}</svg>`;
+}
+
+const LEGEND = {
+  implements: { text: "Implements an interface", dash: true, m: 'marker-end="url(#mk-tri)"' },
+  extends: { text: "Extends a class", dash: false, m: 'marker-end="url(#mk-tri)"' },
+  association: { text: "Holds a reference to and calls", dash: false, m: 'marker-end="url(#mk-arr)"' },
+  dependency: { text: "Creates or calls", dash: true, m: 'marker-end="url(#mk-arr)"' },
+  aggregation: { text: "Keeps and uses (diamond on the owner)", dash: false, m: 'marker-start="url(#mk-dia)"' },
+};
+function renderLegend(spec) {
+  const used = ["implements", "extends", "association", "dependency", "aggregation"].filter((t) => spec.edges.some((e) => e.type === t));
+  const items = used.map((t) => {
+    const L = LEGEND[t];
+    return `<span><svg width="46" height="14" viewBox="0 0 46 14" aria-hidden="true"><path class="edge${L.dash ? " e-dash" : ""}" d="M2,7 H44" ${L.m}/></svg>${L.text}</span>`;
+  });
+  items.push(`<span>+ public&nbsp;&nbsp; − private&nbsp;&nbsp; # protected</span>`);
+  return items.join("");
+}
+
+/* ============================ Syntax highlighting ============================ */
+const PSEUDO_RE = /("[^"\n]*")|\b(ABSTRACT|CLASS|INTERFACE|METHOD|CONSTRUCTOR|IMPLEMENTS|EXTENDS|RETURNS|RETURN|FIELDS|FIELD|PRIVATE|STATIC|IF|THEN|ELSE|FOR|EACH|IN|NEW|NULL|IS|NOT|MAIN|PRINT|ASSERT|PUSH|ONTO|POP)\b/g;
+function highlightPseudo(src) {
+  return src.split("\n").map((line) => {
+    const i = line.indexOf("//");
+    const code = i >= 0 ? line.slice(0, i) : line;
+    const comment = i >= 0 ? line.slice(i) : "";
+    let out = "", last = 0;
+    code.replace(PSEUDO_RE, (m, str, kw, idx) => {
+      out += escText(code.slice(last, idx));
+      out += `<span class="${str ? "str" : "kw"}">${escText(m)}</span>`;
+      last = idx + m.length;
+      return m;
+    });
+    out += escText(code.slice(last));
+    if (comment) out += `<span class="com">${escText(comment)}</span>`;
+    return out;
+  }).join("\n");
+}
+
+const JS_RE = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(class|extends|constructor|return|const|let|var|new|if|else|for|of|in|this|super|static|throw|try|catch|finally|function|null|undefined|true|false|while|break|continue|typeof|instanceof|async|await)\b|\b(\d+(?:\.\d+)?)\b|\b([A-Z][A-Za-z0-9_]*)\b/g;
+function highlightJS(src) {
+  let out = "", last = 0;
+  src.replace(JS_RE, (m, com, str, kw, num, type, idx) => {
+    out += escText(src.slice(last, idx));
+    const cls = com ? "c" : str ? "s" : kw ? "k" : num ? "n" : "t";
+    out += `<span class="tk-${cls}">${escText(m)}</span>`;
+    last = idx + m.length;
+    return m;
+  });
+  return out + escText(src.slice(last));
+}
+
+/* ============================ Navigation ============================ */
+const groupsEl = $("#groups");
+const selectEl = $("#pattern-select");
+
+groupsEl.innerHTML = CATS.map((c) => {
+  const items = PATTERNS.filter((p) => p.cat === c.key).map((p) =>
+    `<button class="item" type="button" data-id="${p.id}" style="--gc: var(--${c.key})"><span class="n">${escText(p.name)}</span><span class="s">${escText(p.short)}</span></button>`
+  ).join("");
+  return `<div class="group" style="--gc: var(--${c.key})"><h2>${c.label}</h2>${items}</div>`;
+}).join("");
+
+selectEl.innerHTML = CATS.map((c) =>
+  `<optgroup label="${c.label}">${PATTERNS.filter((p) => p.cat === c.key).map((p) => `<option value="${p.id}">${escText(p.name)}</option>`).join("")}</optgroup>`
+).join("");
+
+groupsEl.addEventListener("click", (ev) => {
+  const btn = ev.target.closest(".item");
+  if (btn) { select(btn.dataset.id); window.scrollTo({ top: 0 }); }
+});
+selectEl.addEventListener("change", () => select(selectEl.value));
+
+/* ============================ Runner ============================ */
+const src = $("#src"), hl = $("#hl"), editor = $("#editor"), out = $("#out");
+const edits = {};
+let current = null;
+let escapeArmed = false;
+
+function syncHighlight() {
+  hl.innerHTML = highlightJS(src.value) + "\n\n";
+  const pre = hl.parentElement;
+  pre.scrollTop = src.scrollTop;
+  pre.scrollLeft = src.scrollLeft;
+}
+src.addEventListener("input", () => { edits[current.id] = src.value; syncHighlight(); });
+src.addEventListener("scroll", () => {
+  const pre = hl.parentElement;
+  pre.scrollTop = src.scrollTop;
+  pre.scrollLeft = src.scrollLeft;
+});
+src.addEventListener("keydown", (ev) => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") { ev.preventDefault(); run(); return; }
+  if (ev.key === "Escape") { escapeArmed = true; return; }
+  if (ev.key === "Tab" && !escapeArmed && !ev.shiftKey) {
+    ev.preventDefault();
+    src.setRangeText("  ", src.selectionStart, src.selectionEnd, "end");
+    src.dispatchEvent(new Event("input"));
+    return;
+  }
+  escapeArmed = false;
+});
+
+function fmt(v) {
+  if (typeof v === "string") return v;
+  if (v === undefined) return "undefined";
+  if (typeof v === "function") return `[Function ${v.name || "anonymous"}]`;
+  try {
+    if (v && typeof v === "object" && v.constructor && v.constructor !== Object && !Array.isArray(v)) {
+      return `${v.constructor.name} ${JSON.stringify(v)}`;
+    }
+    return JSON.stringify(v);
+  } catch (e) {
+    return String(v);
+  }
+}
+
+function run() {
+  out.innerHTML = "";
+  const lines = [];
+  const write = (kind) => (...args) => lines.push({ kind, text: args.map(fmt).join(" ") });
+  const sandboxConsole = { log: write("log"), info: write("log"), warn: write("log"), error: write("err") };
+  try {
+    new Function("console", '"use strict";\n' + src.value)(sandboxConsole);
+  } catch (err) {
+    lines.push({ kind: "err", text: `${err.name}: ${err.message}` });
+  }
+  if (!lines.length) lines.push({ kind: "empty", text: "The code ran without printing anything. Add console.log() to see output." });
+  out.innerHTML = lines.map((l) => `<span class="${l.kind === "log" ? "" : l.kind}">${escText(l.text)}</span>`).join("\n");
+}
+$("#run").addEventListener("click", run);
+$("#reset").addEventListener("click", () => {
+  delete edits[current.id];
+  loadEditor(current);
+  out.innerHTML = `<span class="empty">Code reset to the original example. Press Run to see the output.</span>`;
+});
+
+function loadEditor(p) {
+  src.value = edits[p.id] ?? p.source;
+  const lineCount = p.source.split("\n").length;
+  editor.style.height = Math.min(lineCount * 21 + 36, 640) + "px";
+  src.scrollTop = 0; src.scrollLeft = 0;
+  syncHighlight();
+}
+
+/* ============================ Page render ============================ */
+const mainEl = $("#main");
+function select(id, updateHash = true) {
+  const p = PATTERNS.find((x) => x.id === id) || PATTERNS[0];
+  current = p;
+  const catLabel = CATS.find((c) => c.key === p.cat).label;
+  mainEl.style.setProperty("--cat", `var(--${p.cat})`);
+  document.documentElement.style.setProperty("--cat", `var(--${p.cat})`);
+
+  $("#cat").textContent = `${catLabel} pattern`;
+  $("#title").textContent = p.name;
+  $("#intent").textContent = p.intent;
+  $("#scenario").textContent = p.scenario;
+  $("#roles").innerHTML = p.roles.map(([k, v]) => `<dt>${escText(k)}</dt><dd>${escText(v)}</dd>`).join("");
+  $("#canvas").innerHTML = renderDiagram(p.diagram);
+  $("#legend").innerHTML = renderLegend(p.diagram);
+  $("#pseudo").innerHTML = highlightPseudo(p.pseudo);
+  $("#try").innerHTML = `<strong>Try this:</strong> ${escText(p.tryThis)}`;
+  loadEditor(p);
+  out.innerHTML = `<span class="empty">Press Run to see the output.</span>`;
+
+  const i = PATTERNS.indexOf(p);
+  const prev = PATTERNS[i - 1], next = PATTERNS[i + 1];
+  $("#pager").innerHTML =
+    (prev ? `<button type="button" data-id="${prev.id}"><span>Previous</span>${escText(prev.name)}</button>` : "") +
+    (next ? `<button type="button" class="next" data-id="${next.id}"><span>Next</span>${escText(next.name)}</button>` : "");
+
+  groupsEl.querySelectorAll(".item").forEach((b) => b.setAttribute("aria-current", b.dataset.id === p.id ? "true" : "false"));
+  selectEl.value = p.id;
+  document.title = `${p.name}: design patterns, worked through`;
+  if (updateHash) {
+    try { history.replaceState(null, "", "#" + p.id); } catch (e) { /* file:// in some browsers */ }
+  }
+}
+$("#pager").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("button[data-id]");
+  if (btn) { select(btn.dataset.id); window.scrollTo({ top: 0 }); }
+});
+
+window.addEventListener("hashchange", () => {
+  const id = (location.hash || "").slice(1);
+  if (!current || id !== current.id) select(id, false);
+});
+
+select((location.hash || "").slice(1), false);
+</script>
+</body>
+</html>
