@@ -8,6 +8,7 @@ Final project for **CS 4800 Software Engineering, Fall 2026** (Course Project Op
 
 | Path | What it is |
 |---|---|
+| `app/` | **Working initial version** (Assignment 2): submit a report with a photo, track its status, update it as maintenance staff. Open `app/index.html`. See [`app/README.md`](app/README.md). |
 | `Deliverables/` | **Class assignments** (business plan, requirements, UML, architecture, test plan, etc.). Background only, not the project spec. See [`Deliverables/README.md`](Deliverables/README.md). |
 | `submission/` | **Class assignment:** clickable front-end proof of concept with fake data. Open `submission/index.html` in a browser. Not the real application. |
 | `ClassResources/` | Course materials from the instructor (syllabus, project options, module slides). Reference only. |
