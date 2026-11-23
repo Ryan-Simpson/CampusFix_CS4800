@@ -1,21 +1,26 @@
-// App controller: hash routing, the demo role selector, and form handling.
+// App controller: sign-in, hash routing, and form handling.
 //
 // Routes:
-//   #/                     reporter's list of reports
+//   #/                     reporter's list of their reports
 //   #/new                  new report form
-//   #/reports/CF-1001      report detail (plus update form for maintenance)
+//   #/reports/CF-1001      report detail (plus update form for staff)
 //   #/maintenance/open     maintenance queue (filters: open, resolved, all)
+//
+// Signed out, every route shows the sign-in page, then opens the route
+// after signing in.
 
-const ROLE_KEY = 'campusfix.role';
+const REFRESH_MS = 15000;
 
-let role = localStorage.getItem(ROLE_KEY) || 'reporter';
+let currentUser = null;
 let flashMessage = '';
-let pendingPhoto = null; // resized photo from the new-report form, as a data URL
+let pendingPhoto = null;   // resized photo from the new-report form, as a data URL
+let renderTicket = 0;      // ignores slow responses for pages already left
+let shownSignature = '';   // what the current page shows, to skip no-op refreshes
 
 const viewEl = document.getElementById('view');
 
 function homeHash() {
-  return role === 'maintenance' ? '#/maintenance/open' : '#/';
+  return isStaff(currentUser) ? '#/maintenance/open' : '#/';
 }
 
 // Go to a page and optionally show a one-time confirmation message there.
@@ -25,42 +30,110 @@ function navigate(hash, message = '') {
   else location.hash = hash;
 }
 
-function render() {
+function currentRoute() {
   const [page = '', param = ''] = location.hash.replace(/^#\/?/, '').split('/');
+  return { page, param: decodeURIComponent(param) };
+}
 
+// Fetches what a page needs and returns { html, setup, signature }, or
+// { redirect } to send the user somewhere else.
+async function loadPage(page, param) {
   if (page === '') {
-    viewEl.innerHTML = renderReporterHome(loadReports());
-  } else if (page === 'new') {
-    viewEl.innerHTML = renderNewReport();
-    setUpReportForm();
-  } else if (page === 'reports') {
-    const report = getReport(param);
-    viewEl.innerHTML = report ? renderDetail(report, role) : renderNotFound();
-    if (report && role === 'maintenance') setUpUpdateForm(report);
-  } else if (page === 'maintenance') {
-    if (role === 'maintenance') {
-      const filter = param in QUEUE_FILTERS ? param : 'open';
-      viewEl.innerHTML = renderMaintenance(loadReports(), filter);
-    } else {
-      viewEl.innerHTML = renderNeedsMaintenanceRole();
-      document.getElementById('switch-to-maintenance').addEventListener('click', () => setRole('maintenance'));
+    if (isStaff(currentUser)) return { redirect: '#/maintenance/open' };
+    const { reports } = await api.listReports();
+    return { html: renderReporterHome(reports), signature: signatureOf(reports) };
+  }
+  if (page === 'new') {
+    return { html: renderNewReport(), setup: setUpReportForm };
+  }
+  if (page === 'reports') {
+    try {
+      const { report } = await api.getReport(param);
+      return {
+        html: renderDetail(report, currentUser),
+        setup: isStaff(currentUser) ? () => setUpUpdateForm(report) : null,
+        signature: signatureOf([report]),
+      };
+    } catch (error) {
+      if (error.status === 404) return { html: renderNotFound(homeHash()) };
+      throw error;
     }
-  } else {
-    viewEl.innerHTML = renderNotFound();
+  }
+  if (page === 'maintenance') {
+    if (!isStaff(currentUser)) return { html: renderStaffOnly() };
+    const filter = param in QUEUE_FILTERS ? param : 'open';
+    const { reports } = await api.listReports();
+    return { html: renderMaintenance(reports, filter), signature: filter + signatureOf(reports) };
+  }
+  return { html: renderNotFound(homeHash()) };
+}
+
+const signatureOf = reports => reports.map(r => r.id + r.updatedAt).join('|');
+
+// quiet: a background refresh. It changes the page only if the data changed,
+// so it does not disturb reading or keyboard focus.
+async function render({ quiet = false } = {}) {
+  const ticket = ++renderTicket;
+  const { page, param } = currentRoute();
+  renderHeader(page);
+
+  if (!currentUser) {
+    viewEl.innerHTML = renderLogin();
+    setUpLogin();
+    shownSignature = '';
+    showFlash();
+    return;
   }
 
-  renderNav(page);
+  if (!quiet) viewEl.setAttribute('aria-busy', 'true');
+  let result;
+  try {
+    result = await loadPage(page, param);
+  } catch (error) {
+    if (ticket !== renderTicket) return;
+    viewEl.removeAttribute('aria-busy');
+    if (error.status === 401) {
+      currentUser = null;
+      flashMessage = 'Your session ended. Sign in again to continue.';
+      return render();
+    }
+    if (quiet) return; // keep showing the last good page
+    viewEl.innerHTML = renderLoadError(error.message);
+    document.getElementById('retry').addEventListener('click', () => render());
+    shownSignature = '';
+    showFlash();
+    return;
+  }
+  if (ticket !== renderTicket) return;
+  viewEl.removeAttribute('aria-busy');
+
+  if (result.redirect) {
+    location.replace(result.redirect);
+    return;
+  }
+  if (quiet && result.signature === shownSignature) return;
+
+  viewEl.innerHTML = result.html;
+  if (result.setup) result.setup();
+  shownSignature = result.signature || '';
   showFlash();
 }
 
-function renderNav(page) {
-  const links = role === 'maintenance'
-    ? [['#/maintenance/open', 'Queue', page === 'maintenance']]
-    : [['#/', 'My reports', page === ''], ['#/new', 'Report an issue', page === 'new']];
+function renderHeader(page) {
+  let links = [];
+  if (isStaff(currentUser)) {
+    links = [['#/maintenance/open', 'Queue', page === 'maintenance']];
+  } else if (currentUser) {
+    links = [['#/', 'My reports', page === ''], ['#/new', 'Report an issue', page === 'new']];
+  }
   document.getElementById('nav').innerHTML = links.map(([href, label, active]) =>
     `<a href="${href}"${active ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   document.getElementById('brand').href = homeHash();
-  document.getElementById('role-select').value = role;
+
+  const account = document.getElementById('account');
+  account.innerHTML = renderAccount(currentUser);
+  const signOut = document.getElementById('sign-out');
+  if (signOut) signOut.addEventListener('click', handleSignOut);
 }
 
 function showFlash() {
@@ -69,13 +142,56 @@ function showFlash() {
   flashMessage = '';
 }
 
-// Stay on a report page when switching roles so you can see both sides of
-// the same report; otherwise go to the new role's home page.
-function setRole(newRole) {
-  role = newRole;
-  localStorage.setItem(ROLE_KEY, role);
-  const onReport = location.hash.startsWith('#/reports/');
-  navigate(onReport ? location.hash : homeHash());
+async function handleSignOut() {
+  try {
+    await api.logout();
+  } catch (error) {
+    // Signed out on this page either way; the cookie expires on its own.
+  }
+  currentUser = null;
+  pendingPhoto = null;
+  navigate('#/', 'You signed out.');
+}
+
+function setUpLogin() {
+  const form = document.getElementById('login-form');
+  const alertBox = document.getElementById('login-alert');
+  const submitButton = form.querySelector('[type="submit"]');
+
+  async function signIn(username, password) {
+    alertBox.hidden = true;
+    submitButton.disabled = true;
+    try {
+      const { user } = await api.login(username, password);
+      currentUser = user;
+      // Signed in from a page they were not allowed to see: go home instead.
+      const { page } = currentRoute();
+      const target = page === 'maintenance' && !isStaff(user) ? homeHash() : location.hash || homeHash();
+      navigate(target, `Signed in as ${user.displayName} (${user.roleLabel}).`);
+    } catch (error) {
+      alertBox.textContent = error.message;
+      alertBox.hidden = false;
+      submitButton.disabled = false;
+      form.elements.password.focus();
+    }
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const username = form.elements.username.value.trim();
+    const password = form.elements.password.value;
+    if (!username || !password) {
+      alertBox.textContent = 'Enter a username and password.';
+      alertBox.hidden = false;
+      form.elements[username ? 'password' : 'username'].focus();
+      return;
+    }
+    signIn(username, password);
+  });
+
+  viewEl.querySelectorAll('.demo-account').forEach(button => {
+    button.addEventListener('click', () => signIn(button.dataset.username, DEMO_PASSWORD));
+  });
 }
 
 // Shows each error under its field and marks the field invalid.
@@ -91,10 +207,12 @@ function showFieldErrors(form, fieldNames, errors) {
 }
 
 function setUpReportForm() {
+  const username = currentUser.username;
   const form = document.getElementById('report-form');
   const { building, room, description, photo: photoInput } = form.elements;
   const submitButton = form.querySelector('[type="submit"]');
   const preview = document.getElementById('photo-preview');
+  const alertBox = document.getElementById('form-alert');
 
   const updateCount = () => {
     document.getElementById('description-count').textContent = description.value.length;
@@ -104,12 +222,12 @@ function setUpReportForm() {
     preview.src = dataUrl || '';
     preview.hidden = !dataUrl;
   };
-  const saveCurrentDraft = () => saveDraft({
+  const saveCurrentDraft = () => saveDraft(username, {
     building: building.value, room: room.value, description: description.value, photo: pendingPhoto,
   });
 
   // Bring back anything typed before the user left this page.
-  const draft = loadDraft();
+  const draft = loadDraft(username);
   showPhoto(draft && draft.photo);
   if (draft && Object.values(draft).some(Boolean)) {
     building.value = draft.building;
@@ -169,84 +287,103 @@ function setUpReportForm() {
   });
 
   document.getElementById('cancel-report').addEventListener('click', () => {
-    clearDraft();
-    navigate('#/');
+    clearDraft(username);
+    pendingPhoto = null;
+    navigate(homeHash());
   });
 
-  form.addEventListener('submit', event => {
+  const fieldNames = ['building', 'room', 'description', 'photo'];
+  const showErrors = errors => {
+    const count = Object.keys(errors).length;
+    alertBox.hidden = count === 0;
+    alertBox.textContent = `Please fix ${count} field${count === 1 ? '' : 's'} below.`;
+    return showFieldErrors(form, fieldNames, errors);
+  };
+
+  form.addEventListener('submit', async event => {
     event.preventDefault();
     const values = {
       building: building.value,
       room: room.value.trim(),
       description: description.value.trim(),
     };
-    const alertBox = document.getElementById('form-alert');
-    const errors = validateReport(values, pendingPhoto);
-    const count = Object.keys(errors).length;
-    alertBox.hidden = count === 0;
-    alertBox.textContent = `Please fix ${count} field${count === 1 ? '' : 's'} below.`;
-    if (!showFieldErrors(form, ['building', 'room', 'description', 'photo'], errors)) return;
+    if (!showErrors(validateReport(values, pendingPhoto))) return;
 
-    // Drop the draft first: it holds a copy of the photo, which takes storage space.
-    clearDraft();
-    const report = createReport(values, pendingPhoto);
-    if (!report) {
-      saveCurrentDraft();
-      alertBox.hidden = false;
-      alertBox.textContent = 'This browser is out of storage space. Clear demo data (bottom of the page) and try again.';
-      return;
+    submitButton.disabled = true;
+    submitButton.textContent = 'Submitting…';
+    try {
+      const { report } = await api.createReport(values, pendingPhoto);
+      clearDraft(username);
+      pendingPhoto = null;
+      navigate(`#/reports/${report.id}`,
+        `Thanks! Report ${report.id} was submitted. You can check its status here at any time.`);
+    } catch (error) {
+      submitButton.disabled = false;
+      submitButton.textContent = 'Submit report';
+      if (error.status === 401) return render();
+      if (Object.keys(error.fields).length) {
+        showErrors(error.fields);
+      } else {
+        // The draft is still saved, so nothing typed is lost.
+        alertBox.hidden = false;
+        alertBox.textContent = error.message;
+      }
     }
-    pendingPhoto = null;
-    navigate(`#/reports/${report.id}`,
-      `Thanks! Report ${report.id} was submitted. You can check its status here at any time.`);
   });
 }
 
 function setUpUpdateForm(report) {
   const form = document.getElementById('update-form');
-  form.addEventListener('submit', event => {
+  const submitButton = form.querySelector('[type="submit"]');
+  form.addEventListener('submit', async event => {
     event.preventDefault();
     const status = form.elements.status.value;
     const note = form.elements.note.value.trim();
-    const errors = validateUpdate(report, status, note);
-    if (!showFieldErrors(form, ['status', 'note'], errors)) return;
+    if (!showFieldErrors(form, ['status', 'note'], validateUpdate(report, status, note))) return;
 
-    if (!updateReport(report.id, status, note)) {
-      showFieldErrors(form, ['status', 'note'], { note: 'Could not save. Browser storage may be full.' });
-      return;
+    submitButton.disabled = true;
+    try {
+      await api.updateReport(report.id, status, note);
+      navigate(location.hash, `Report ${report.id} updated to “${status}”. The reporter will see this on their report page.`);
+    } catch (error) {
+      submitButton.disabled = false;
+      if (error.status === 401) return render();
+      const errors = Object.keys(error.fields).length ? error.fields : { note: error.message };
+      showFieldErrors(form, ['status', 'note'], errors);
     }
-    navigate(location.hash, `Report ${report.id} updated to “${status}”. The reporter will see this on their report page.`);
   });
 }
 
-document.getElementById('role-select').addEventListener('change', event => setRole(event.target.value));
-
-// "Clear demo data" asks for confirmation in the page instead of a browser popup.
-const clearButton = document.getElementById('clear-data');
-const clearConfirm = document.getElementById('clear-confirm');
-
-function showClearConfirm(show) {
-  clearButton.hidden = show;
-  clearConfirm.hidden = !show;
-  document.getElementById(show ? 'clear-no' : 'clear-data').focus();
+// Background refresh, so staff see new reports and reporters see updates
+// without reloading. Skipped while someone is filling in a form.
+function isEditing() {
+  if (currentRoute().page === 'new') return true;
+  const form = document.getElementById('update-form');
+  return Boolean(form) && (form.contains(document.activeElement) || form.elements.note.value.trim() !== '');
 }
 
-clearButton.addEventListener('click', () => showClearConfirm(true));
-document.getElementById('clear-no').addEventListener('click', () => showClearConfirm(false));
-document.getElementById('clear-yes').addEventListener('click', () => {
-  clearReports();
-  showClearConfirm(false);
-  navigate(homeHash(), 'All demo data was cleared.');
-});
+function refreshQuietly() {
+  if (currentUser && document.visibilityState === 'visible' && !isEditing()) {
+    render({ quiet: true });
+  }
+}
+
+setInterval(refreshQuietly, REFRESH_MS);
+document.addEventListener('visibilitychange', refreshQuietly);
 
 window.addEventListener('hashchange', () => {
   render();
   window.scrollTo(0, 0);
 });
 
-// Another tab changed the saved reports: refresh, unless the user is typing a new report.
-window.addEventListener('storage', event => {
-  if (event.key === STORAGE_KEY && !location.hash.startsWith('#/new')) render();
-});
-
-render();
+// Start: find out who is signed in, then show the page.
+api.me()
+  .then(({ user }) => {
+    currentUser = user;
+    render();
+  })
+  .catch(error => {
+    viewEl.innerHTML = emptyState('CampusFix server not reachable',
+      `${escapeHtml(error.message)} If you opened this file directly, start the server with
+       <code>npm start</code> and open <a href="http://localhost:3000">http://localhost:3000</a>.`);
+  });

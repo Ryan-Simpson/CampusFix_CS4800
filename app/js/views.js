@@ -44,7 +44,7 @@ function reportCard(report) {
   return `
     <li>
       <a class="report-card" href="#/reports/${report.id}">
-        <img src="${report.photo}" alt="" class="thumb">
+        <img src="${escapeHtml(report.photoUrl)}" alt="" class="thumb" loading="lazy">
         <div class="report-card-body">
           <div class="report-card-top">
             <strong>${escapeHtml(locationText(report))}</strong>
@@ -78,7 +78,7 @@ function renderReporterHome(reports) {
     <div class="page-head">
       <div>
         <h1>My reports</h1>
-        <p class="muted">Reports submitted from this browser, newest first.</p>
+        <p class="muted">Reports you submitted, newest first.</p>
       </div>
       ${newestFirst.length ? '<a class="button primary" href="#/new">Report an issue</a>' : ''}
     </div>
@@ -195,9 +195,10 @@ function updateForm(report) {
     </section>`;
 }
 
-function renderDetail(report, role) {
-  const back = role === 'maintenance'
-    ? '<a class="back-link" href="#/maintenance">← Maintenance queue</a>'
+function renderDetail(report, user) {
+  const staff = isStaff(user);
+  const back = staff
+    ? '<a class="back-link" href="#/maintenance/open">← Maintenance queue</a>'
     : '<a class="back-link" href="#/">← My reports</a>';
 
   // Show the most recent resolution note prominently once the job is done.
@@ -224,7 +225,7 @@ function renderDetail(report, role) {
       </div>` : ''}
 
     <div class="detail-grid">
-      <img src="${report.photo}" alt="Photo submitted with report ${report.id}" class="detail-photo">
+      <img src="${escapeHtml(report.photoUrl)}" alt="Photo submitted with report ${report.id}" class="detail-photo">
       <dl class="card details">
         <dt>Problem</dt><dd>${escapeHtml(report.description)}</dd>
         <dt>Location</dt><dd>${escapeHtml(locationText(report))}</dd>
@@ -233,7 +234,7 @@ function renderDetail(report, role) {
       </dl>
     </div>
 
-    ${role === 'maintenance' ? updateForm(report) : ''}
+    ${staff ? updateForm(report) : ''}
 
     <section aria-labelledby="history-heading">
       <h2 id="history-heading">Activity</h2>
@@ -271,14 +272,66 @@ function renderMaintenance(reports, filter) {
     ${list}`;
 }
 
-function renderNotFound() {
+function renderNotFound(homeHash) {
   return emptyState('Report not found',
-    'It may have been cleared from this browser.',
-    '<a class="button" href="#/">Back to my reports</a>');
+    'It may not exist, or it may belong to another account.',
+    `<a class="button" href="${homeHash}">Back</a>`);
 }
 
-function renderNeedsMaintenanceRole() {
+function renderStaffOnly() {
   return emptyState('Maintenance staff only',
-    'Switch the demo role to “Maintenance staff” to see the queue.',
-    '<button type="button" class="button primary" id="switch-to-maintenance">Switch to maintenance staff</button>');
+    'Sign in with a staff account (sam, dana, or morgan) to see the maintenance queue.');
+}
+
+function renderLoadError(message) {
+  return emptyState('Could not load this page',
+    escapeHtml(message),
+    '<button type="button" class="button primary" id="retry">Try again</button>');
+}
+
+function renderAccount(user) {
+  if (!user) return '';
+  return `
+    <span class="account-name">${escapeHtml(user.displayName)}
+      <span class="account-role">${escapeHtml(user.roleLabel)}</span></span>
+    <button type="button" class="button account-signout" id="sign-out">Sign out</button>`;
+}
+
+function renderLogin() {
+  const rows = DEMO_ACCOUNTS.map(a => `
+    <li>
+      <button type="button" class="button demo-account" data-username="${a.username}">
+        <strong>${escapeHtml(a.displayName)}</strong>
+        <span class="small muted">${escapeHtml(ROLE_LABELS[a.role])} · ${escapeHtml(a.note)} · <code>${a.username}</code></span>
+      </button>
+    </li>`).join('');
+
+  return `
+    <div class="login">
+      <h1>Sign in to CampusFix</h1>
+      <p class="muted">Campus sign-in is not connected yet. Use a demo account below.</p>
+
+      <div id="login-alert" class="alert alert-error" role="alert" hidden></div>
+
+      <form id="login-form" class="card form" novalidate>
+        <div class="field">
+          <label for="username">Username</label>
+          <input id="username" name="username" type="text" autocomplete="username"
+            autocapitalize="none" spellcheck="false" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="button primary">Sign in</button>
+        </div>
+      </form>
+
+      <section class="card" aria-labelledby="demo-heading">
+        <h2 id="demo-heading">Demo accounts</h2>
+        <p class="small muted">Choose one to sign in. The password for every demo account is <code>${DEMO_PASSWORD}</code>.</p>
+        <ul class="demo-accounts">${rows}</ul>
+      </section>
+    </div>`;
 }

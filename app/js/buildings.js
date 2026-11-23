@@ -138,3 +138,6 @@ const BUILDINGS = [
   'Building 997-7: Archery Field',
   'Outdoor area (not a building)',
 ];
+
+// Lets the server load the same list with require().
+if (typeof module === 'object') module.exports = BUILDINGS;

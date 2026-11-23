@@ -60,8 +60,11 @@ a { color: var(--primary); }
 #nav a { color: #dce8f2; text-decoration: none; padding: 0.25rem 0; border-bottom: 2px solid transparent; }
 #nav a[aria-current="page"] { color: #fff; border-bottom-color: #fff; }
 
-.role-picker { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
-.role-picker select { padding: 0.3rem 0.4rem; border-radius: 6px; border: 0; font: inherit; }
+.account { display: flex; align-items: center; gap: 0.75rem; font-size: 0.875rem; }
+.account-name { color: #fff; }
+.account-role { color: #dce8f2; }
+.account-role::before { content: "· "; }
+.button.account-signout { padding: 0.3rem 0.7rem; font-size: 0.875rem; }
 
 main { max-width: 960px; margin: 0 auto; padding: 1rem; outline: none; }
 
@@ -122,8 +125,6 @@ main { max-width: 960px; margin: 0 auto; padding: 1rem; outline: none; }
 .alert-info { background: #eaf2fa; border-color: #bcd3ea; color: #23466b; }
 .alert p { color: var(--text); }
 
-.clear-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--text); }
-.clear-confirm .button { padding: 0.4rem 0.8rem; }
 
 .empty {
   text-align: center;
@@ -184,6 +185,7 @@ main { max-width: 960px; margin: 0 auto; padding: 1rem; outline: none; }
 
 .field input[type="text"],
 .field input[type="search"],
+.field input[type="password"],
 .field select,
 .field textarea {
   width: 100%;
@@ -236,3 +238,19 @@ main { max-width: 960px; margin: 0 auto; padding: 1rem; outline: none; }
   .thumb { width: 96px; height: 96px; }
   .steps li { font-size: 0.9rem; }
 }
+
+/* ---------- Sign in ---------- */
+
+.login { max-width: 32rem; margin: 0 auto; }
+.login .card + .card { margin-top: 1rem; }
+.login h2 { margin-top: 0; }
+.demo-accounts { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.button.demo-account {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  text-align: left;
+}
+.demo-account code, .login code { font-size: 0.85em; }

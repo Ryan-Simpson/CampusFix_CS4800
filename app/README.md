@@ -1,5 +1,10 @@
 # CampusFix: Initial Version (Assignment 2)
 
+> **This describes the Assignment 2 version**, which stored reports in the
+> browser. The app now runs on a server with real sign-in; see the
+> [main README](../README.md) for how to run it. The `localStorage`, demo role
+> selector, and "Clear demo data" sections below no longer apply.
+
 A first working version of CampusFix. A reporter submits a campus maintenance
 issue with a location, description, and photo. Maintenance staff update its
 status and add a resolution note, and the reporter sees the update on their

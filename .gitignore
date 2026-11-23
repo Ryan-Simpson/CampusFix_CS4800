@@ -5,3 +5,9 @@ Thumbs.db
 
 # Archives
 *.zip
+
+# Node
+node_modules/
+
+# Local database (created by the server; reset with npm run reset-db)
+data/
