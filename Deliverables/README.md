@@ -16,4 +16,5 @@ The files in this folder are graded coursework for CS 4800 Software Engineering 
 | `06_Presentation_Layer_UI_*` | UI specification and prototype |
 | `07_Phased_Implementation_Plan` | Phased implementation plan |
 | `08_Test_Case_Specification_Traceability_Matrix` | Test cases and traceability matrix |
+| `Agentic_AI/` | Agentic AI feature: LLM prompt and proposal, new UML, architecture v2, test cases v2 |
 | `assets/` | Diagrams used by the documents above |
