@@ -150,6 +150,48 @@ function renderHeader(page) {
   account.innerHTML = renderAccount(currentUser);
   const signOut = document.getElementById('sign-out');
   if (signOut) signOut.addEventListener('click', handleSignOut);
+  updateAiBadge();
+}
+
+// The "AI online / AI off" badge in the header (staff only).
+let aiStatusShown = '';
+async function updateAiBadge() {
+  const slot = document.getElementById('ai-status');
+  if (!isStaff(currentUser)) {
+    slot.innerHTML = '';
+    aiStatusShown = '';
+    return;
+  }
+  let status;
+  try {
+    status = await api.aiStatus();
+  } catch (error) {
+    return; // keep the last badge; the page itself shows connection problems
+  }
+  const html = aiBadge(status, currentUser);
+  if (html === aiStatusShown) return; // unchanged: keep keyboard focus on it
+  slot.innerHTML = html;
+  aiStatusShown = html;
+  const toggle = document.getElementById('ai-toggle');
+  if (toggle) toggle.addEventListener('click', () => toggleAi(toggle.dataset.enabled !== 'true'));
+}
+
+async function toggleAi(enabled) {
+  const toggle = document.getElementById('ai-toggle');
+  toggle.disabled = true;
+  try {
+    const status = await api.setAi(enabled);
+    flashMessage = enabled
+      ? (status.reachable ? 'AI switched on. New reports are triaged by the AI.' : 'AI switched on, but it cannot be reached, so the keyword rules are still used.')
+      : 'AI switched off. New reports are triaged by the keyword rules.';
+    showFlash();
+  } catch (error) {
+    flashMessage = error.message;
+    showFlash();
+  }
+  aiStatusShown = '';
+  await updateAiBadge();
+  document.getElementById('ai-toggle')?.focus();
 }
 
 function showFlash() {

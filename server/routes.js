@@ -11,6 +11,8 @@
 //   GET   /api/reports/:id/photo    the JPEG
 //   PATCH /api/reports/:id          staff only: { status, note }
 //   PATCH /api/reports/:id/triage   dispatchers and managers: { category, severity, team, reason }
+//   GET   /api/ai/status            staff: { enabled, reachable, model, url_set, problem }
+//   POST  /api/ai/toggle            managers: { enabled } (true/false; leave out to flip it)
 //
 // A reporter asking for someone else's report gets 404, not 403, so report
 // IDs cannot be probed. New reports are triaged in the background (see
@@ -29,11 +31,18 @@ const {
 const text = value => (typeof value === 'string' ? value.trim() : '');
 
 const REPORT_COLUMNS = `id, reporter_id, building, room, description, status, created_at, updated_at,
-  category, severity, team, triage_state, triaged_by, triage_confidence, triage_reason, triaged_at`;
+  category, severity, team, triage_state, triaged_by, triage_confidence, triage_reason, triaged_at,
+  ai_model, urgency, why_first, photo_note, triage_ms, rules_category, rules_severity, rules_reason,
+  triage_steps, fallback_reason, ai_raw`;
+
+const parseJson = (value, fallback) => {
+  try { return value ? JSON.parse(value) : fallback; } catch { return fallback; }
+};
 
 const HISTORY_COLUMNS = `h.report_id, h.kind, h.status, h.note, h.detail, h.actor, h.at, u.display_name, u.role`;
 
-function apiRouter(db, triage) {
+// ai: { client, settings } for the AI status badge and on/off switch.
+function apiRouter(db, triage, ai) {
   const router = express.Router();
 
   const q = {
@@ -74,7 +83,8 @@ function apiRouter(db, triage) {
     return entry;
   }
 
-  // Reporters see where their report went; staff see the whole decision.
+  // Reporters see where their report went; staff see the whole decision,
+  // including what the AI and the keyword rules each said.
   function triageJson(row, staff) {
     if (!staff) return { state: row.triage_state, team: row.team };
     return {
@@ -86,6 +96,17 @@ function apiRouter(db, triage) {
       confidence: row.triage_confidence,
       reason: row.triage_reason,
       at: row.triaged_at,
+      model: row.ai_model,
+      urgency: row.urgency,
+      whyFirst: row.why_first,
+      photoNote: row.photo_note,
+      ms: row.triage_ms,
+      steps: parseJson(row.triage_steps, []),
+      fallbackReason: row.fallback_reason,
+      aiRaw: row.ai_raw,
+      rules: row.rules_category
+        ? { category: row.rules_category, severity: row.rules_severity, reason: row.rules_reason }
+        : null,
     };
   }
 
@@ -253,6 +274,38 @@ function apiRouter(db, triage) {
         q.insertHistory.run(row.id, 'triage', row.status, note, detail, req.user.id, now);
       });
       res.json({ report: reportWithHistory(row.id, req.user) });
+    });
+
+  // ---------- AI status and on/off switch ----------
+
+  async function aiStatus() {
+    const health = await ai.client.checkHealth();
+    return {
+      enabled: ai.settings.isEnabled(),
+      reachable: health.reachable,
+      model: ai.client.model,
+      url_set: ai.client.configured,
+      problem: health.problem || null,
+    };
+  }
+
+  router.get('/ai/status', requireStaff, async (req, res, next) => {
+    try { res.json(await aiStatus()); } catch (error) { next(error); }
+  });
+
+  router.post('/ai/toggle', requireRole(['manager'], 'Only facilities managers can switch the AI on or off.'),
+    async (req, res, next) => {
+      try {
+        const wanted = typeof req.body?.enabled === 'boolean' ? req.body.enabled : !ai.settings.isEnabled();
+        ai.settings.setEnabled(wanted);
+        if (wanted && ai.client.configured) {
+          await ai.client.checkHealth({ fresh: true });
+          ai.client.warmUp(); // in the background, in case the model was unloaded
+        }
+        res.json(await aiStatus());
+      } catch (error) {
+        next(error);
+      }
     });
 
   return router;

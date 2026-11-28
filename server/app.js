@@ -6,12 +6,24 @@ const express = require('express');
 const { loadUser } = require('./auth');
 const { apiRouter } = require('./routes');
 const { createTriageQueue } = require('./triage/queue');
+const { createAiClassifier } = require('./triage/ai');
+const { createOllamaClient } = require('./ai/ollama');
+const { createAiSettings } = require('./ai/settings');
 
 const APP_DIR = path.join(__dirname, '..', 'app');
 
-// triage: the background triage queue; one using the keyword rules is
-// created if none is given. It is kept on app.locals.triage for tests.
-function createApp({ db, triage = createTriageQueue(db) }) {
+// aiClient: the Ollama client (ai/ollama.js). Without one there is no AI and
+// the keyword rules do all the triage; tests pass a fake one.
+// triage: the background triage queue; one using the AI classifier (with the
+// rules as fallback) is created if none is given. Kept on app.locals for tests.
+function createApp({ db, aiClient = createOllamaClient(), triage }) {
+  const aiSettings = createAiSettings(db);
+  if (!triage) {
+    const classify = createAiClassifier({
+      client: aiClient, isEnabled: aiSettings.isEnabled, timeoutMs: aiClient.timeoutMs,
+    });
+    triage = createTriageQueue(db, { classify });
+  }
   const app = express();
   app.disable('x-powered-by');
   app.locals.triage = triage;
@@ -19,7 +31,7 @@ function createApp({ db, triage = createTriageQueue(db) }) {
   // Photos come in as base64 inside the JSON body, so allow a few MB.
   app.use('/api', express.json({ limit: '3mb' }));
   app.use('/api', loadUser(db));
-  app.use('/api', apiRouter(db, triage));
+  app.use('/api', apiRouter(db, triage, { client: aiClient, settings: aiSettings }));
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
   app.use(express.static(APP_DIR));

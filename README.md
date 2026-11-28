@@ -31,17 +31,43 @@ Other commands:
 | `npm test` | Runs the API tests (fresh in-memory database each run) |
 | `npm run dev` | Starts the server and restarts it when server files change |
 | `npm run reset-db` | Deletes all reports and recreates the demo accounts (stop the server first) |
+| `npm run demo-reset` | Deletes all reports, loads about 25 demo reports, and has the AI triage them all fresh (stop the server first). Prints how many the AI and the rules each got right. See `server/demo/LIVE_DEMO.md` for the reports to type live on stage. |
 
 ### How a report gets to a team
 
-After a report is saved, CampusFix triages it in the background: it picks a category (electrical, plumbing, HVAC, structural, custodial, safety or other), a severity (routine, urgent or emergency) and the team that fixes it. Right now keyword rules do this (`server/triage/rules.js`). The AI model takes over in the next step, with the rules kept as its fallback.
+After a report is saved, CampusFix triages it in the background: it picks a category (electrical, plumbing, HVAC, structural, custodial, safety or other), a severity (routine, urgent or emergency) and the team that fixes it.
 
-- Some words always mean Emergency, whatever else the report says: gas, smoke, sparks, flooding, or water near anything electrical. This "severity floor" will apply to the AI's answers too.
-- If the rules cannot tell which team should get a report, it waits in the dispatcher's **Needs review** tab.
+- **The AI decides** (`server/triage/ai.js`). It reads the description, building, room and photo in one request to our own Ollama server, and answers with a category, severity, confidence, an urgency score (0 to 100), a one-line reason, a line for the priority board, and what it saw in the photo. The reporter's name is never sent.
+- **The keyword rules** (`server/triage/rules.js`) also run on every report. Staff see both answers side by side. If the AI is switched off, unreachable, too slow, or answers with junk twice, the rules' answer is used and the report says why.
+- Some words always mean Emergency, whatever the AI says: gas, smoke, sparks, flooding, or water near anything electrical. This "severity floor" is enforced in code.
+- If the AI is less than 80% sure (or the rules cannot tell), the report waits in the dispatcher's **Needs review** tab.
+- Staff can open a report to see the AI's reasoning, each step it took with timings, and its raw answer.
 - Dispatchers and managers can change any triage decision. They must give a reason, which is kept in the report's history.
 - Reporters see only which team has their report, not the reasoning.
 
-Settings: `PORT` (default 3000) and `DB_PATH` (default `data/campusfix.db`). Phones on the same Wi-Fi can open `http://<this-computer's-IP>:3000`.
+### Turning the AI on
+
+The AI runs on the team's GPU PC through Ollama (free, no API key). Point CampusFix at it when you start the server:
+
+```bash
+OLLAMA_URL=http://100.81.171.199:11434 npm start
+```
+
+You need NetBird connected to reach that address. Wait for "AI ready" in the terminal (the server loads the model when it starts). Without `OLLAMA_URL`, everything still works on the keyword rules.
+
+Staff see a badge in the header: **✦ AI online** (green), **AI off**, or **Rules only: AI unreachable** (grey). A facilities manager (`morgan`) can click it to switch the AI off and on without a restart; the choice is saved.
+
+### Settings
+
+| Setting | Default | What it does |
+|---|---|---|
+| `PORT` | 3000 | Port the server listens on |
+| `DB_PATH` | `data/campusfix.db` | Database file |
+| `OLLAMA_URL` | not set | The Ollama server. Not set = keyword rules only |
+| `OLLAMA_MODEL` | `gemma3:12b` | Which model to use (the laptop backup uses `gemma3:4b`) |
+| `AI_TIMEOUT_MS` | 20000 | How long to wait for one AI answer before using the rules |
+
+Phones on the same Wi-Fi can open `http://<this-computer's-IP>:3000`.
 
 ## Repository layout
 

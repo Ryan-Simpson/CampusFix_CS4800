@@ -86,6 +86,28 @@ const MIGRATIONS = [
   ALTER TABLE report_history_v2 RENAME TO report_history;
   CREATE INDEX report_history_report ON report_history(report_id);
   `,
+
+  // 3: the AI. What the AI said (and the keyword rules, for comparison), the
+  // steps it took with timings, and why the rules were used if the AI was not.
+  // Plus a settings table for the AI on/off switch.
+  `
+  ALTER TABLE reports ADD COLUMN ai_model TEXT;
+  ALTER TABLE reports ADD COLUMN urgency INTEGER;          -- 0-100, from the AI
+  ALTER TABLE reports ADD COLUMN why_first TEXT;           -- one line for the priority board
+  ALTER TABLE reports ADD COLUMN photo_note TEXT;          -- what the AI saw in the photo
+  ALTER TABLE reports ADD COLUMN triage_ms INTEGER;        -- total triage time
+  ALTER TABLE reports ADD COLUMN rules_category TEXT;      -- what the keyword rules said
+  ALTER TABLE reports ADD COLUMN rules_severity TEXT;
+  ALTER TABLE reports ADD COLUMN rules_reason TEXT;
+  ALTER TABLE reports ADD COLUMN triage_steps TEXT;        -- JSON list of { key, label, ms, detail }
+  ALTER TABLE reports ADD COLUMN fallback_reason TEXT;     -- set when the rules were used instead of the AI
+  ALTER TABLE reports ADD COLUMN ai_raw TEXT;              -- the AI's answer exactly as it came back
+
+  CREATE TABLE settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  `,
 ];
 
 function migrate(db) {
