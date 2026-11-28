@@ -18,9 +18,12 @@ const VALID_REPORT = {
 
 let server;
 let base;
+let triage;
 
 before(async () => {
-  server = createApp({ db: openDatabase(':memory:') }).listen(0);
+  const app = createApp({ db: openDatabase(':memory:') });
+  triage = app.locals.triage;
+  server = app.listen(0);
   await once(server, 'listening');
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -59,6 +62,7 @@ test('signed-out requests are refused (401)', async () => {
     ['GET', '/api/reports/CF-1001'],
     ['GET', '/api/reports/CF-1001/photo'],
     ['PATCH', '/api/reports/CF-1001', { status: 'Resolved', note: 'x' }],
+    ['PATCH', '/api/reports/CF-1001/triage', { category: 'plumbing' }],
   ]) {
     assert.equal((await call(method, path, { body })).status, 401, `${method} ${path}`);
   }
@@ -81,7 +85,7 @@ test('sign-in returns the user without the password hash', async () => {
   assert.match(cookie, /^cf_session=/);
   const { data } = await call('GET', '/api/me', { cookie });
   assert.deepEqual(data.user, {
-    id: data.user.id, username: 'alex', displayName: 'Alex Kim', role: 'reporter', roleLabel: 'Reporter',
+    id: data.user.id, username: 'alex', displayName: 'Alex Kim', role: 'reporter', roleLabel: 'Reporter', team: null,
   });
 });
 
@@ -124,7 +128,8 @@ test('full workflow: report, privacy, roles, updates, history', async () => {
     { cookie: alex, body: { status: 'Resolved', note: 'Fixed it myself' } });
   assert.equal(reporterPatch.status, 403);
 
-  // Staff see every report.
+  // Once triaged, it is in the Plumbing team's queue, which is Sam's.
+  await triage.idle();
   const queue = await call('GET', '/api/reports', { cookie: sam });
   assert.ok(queue.data.reports.some(r => r.id === report.id));
 
@@ -144,9 +149,10 @@ test('full workflow: report, privacy, roles, updates, history', async () => {
   // The reporter sees the result and the full history.
   const seen = await call('GET', `/api/reports/${report.id}`, { cookie: alex });
   assert.equal(seen.data.report.status, 'Resolved');
-  assert.deepEqual(seen.data.report.history.map(h => h.status), ['Submitted', 'In progress', 'Resolved']);
-  assert.equal(seen.data.report.history[2].by, 'Sam Rivera (Technician)');
-  assert.equal(seen.data.report.history[2].note, 'Replaced the cracked pipe fitting.');
+  const statusChanges = seen.data.report.history.filter(h => h.kind === 'status');
+  assert.deepEqual(statusChanges.map(h => h.status), ['Submitted', 'In progress', 'Resolved']);
+  assert.equal(statusChanges[2].by, 'Sam Rivera (Technician)');
+  assert.equal(statusChanges[2].note, 'Replaced the cracked pipe fitting.');
 });
 
 test('report IDs count up', async () => {
@@ -200,4 +206,133 @@ test('the browser app is served', async () => {
   const res = await fetch(`${base}/`);
   assert.equal(res.status, 200);
   assert.match(await res.text(), /<title>CampusFix<\/title>/);
+});
+
+// ---------- Triage (step 2a: keyword rules, routing, queues, override) ----------
+
+async function submit(cookie, description) {
+  const res = await call('POST', '/api/reports', { cookie, body: { ...VALID_REPORT, description } });
+  assert.equal(res.status, 201);
+  return res.data.report;
+}
+
+test('a new report is pending, then triaged by the rules and routed to a team', async () => {
+  const alex = await signIn('alex');
+  const dana = await signIn('dana');
+  const report = await submit(alex, 'The pipe under the sink is leaking onto the floor.');
+  assert.equal(report.triage.state, 'pending');
+
+  await triage.idle();
+  const { data } = await call('GET', `/api/reports/${report.id}`, { cookie: dana });
+  assert.equal(data.report.triage.state, 'done');
+  assert.equal(data.report.triage.category, 'plumbing');
+  assert.equal(data.report.triage.severity, 'urgent');
+  assert.equal(data.report.triage.team, 'plumbing');
+  assert.equal(data.report.triage.by, 'rules');
+  assert.match(data.report.triage.reason, /leak/);
+
+  const entry = data.report.history.find(h => h.kind === 'triage');
+  assert.equal(entry.by, 'Keyword rules');
+  assert.equal(entry.note, 'Sent to the Plumbing team.');
+  assert.match(entry.detail, /Plumbing · Urgent/);
+});
+
+test('the safety floor makes sparks an emergency', async () => {
+  const alex = await signIn('alex');
+  const dana = await signIn('dana');
+  const report = await submit(alex, 'Sparks are coming out of the outlet by the projector.');
+  await triage.idle();
+  const { data } = await call('GET', `/api/reports/${report.id}`, { cookie: dana });
+  assert.equal(data.report.triage.category, 'electrical');
+  assert.equal(data.report.triage.severity, 'emergency');
+  assert.equal(data.report.triage.team, 'electrical');
+});
+
+test('technicians see only their own team\'s queue; dispatchers see every team', async () => {
+  const alex = await signIn('alex');
+  const plumbing = await submit(alex, 'The toilet in the second floor restroom is clogged.');
+  const electrical = await submit(alex, 'Half of the lights in the lecture hall flicker.');
+  await triage.idle();
+
+  const ids = async user => (await call('GET', '/api/reports', { cookie: await signIn(user) }))
+    .data.reports.map(r => r.id);
+  const sam = await ids('sam');   // Plumbing
+  const eli = await ids('eli');   // Electrical
+  const dana = await ids('dana'); // Dispatcher
+  assert.ok(sam.includes(plumbing.id) && !sam.includes(electrical.id));
+  assert.ok(eli.includes(electrical.id) && !eli.includes(plumbing.id));
+  assert.ok(dana.includes(plumbing.id) && dana.includes(electrical.id));
+});
+
+test('a report the rules cannot place goes to dispatcher review, in no team queue', async () => {
+  const alex = await signIn('alex');
+  const report = await submit(alex, 'Something in this room seems off, please take a look.');
+  await triage.idle();
+
+  const dana = await call('GET', `/api/reports/${report.id}`, { cookie: await signIn('dana') });
+  assert.equal(dana.data.report.triage.state, 'needs_review');
+  assert.equal(dana.data.report.triage.team, null);
+
+  const seen = await call('GET', `/api/reports/${report.id}`, { cookie: alex });
+  assert.match(seen.data.report.history.at(-1).note, /dispatcher will review/);
+  for (const user of ['sam', 'eli', 'quinn']) {
+    const list = await call('GET', '/api/reports', { cookie: await signIn(user) });
+    assert.ok(!list.data.reports.some(r => r.id === report.id), `${user} should not see it`);
+  }
+});
+
+test('reporters see where their report went, but not the reasoning', async () => {
+  const alex = await signIn('alex');
+  const report = await submit(alex, 'The pipe under the sink is leaking onto the floor.');
+  await triage.idle();
+  const { data } = await call('GET', `/api/reports/${report.id}`, { cookie: alex });
+  assert.deepEqual(data.report.triage, { state: 'done', team: 'plumbing' });
+  const entry = data.report.history.find(h => h.kind === 'triage');
+  assert.equal(entry.by, 'CampusFix');
+  assert.equal(entry.note, 'Sent to the Plumbing team.');
+  assert.equal(entry.detail, undefined);
+});
+
+test('a dispatcher can change triage; it is recorded, and other roles get 403', async () => {
+  const alex = await signIn('alex');
+  const report = await submit(alex, 'Something in this room seems off, please take a look.');
+  await triage.idle();
+  const path = `/api/reports/${report.id}/triage`;
+  const change = { category: 'hvac', severity: 'urgent', team: 'hvac', reason: 'Called the reporter: the vent is rattling.' };
+
+  for (const user of ['alex', 'sam']) {
+    const res = await call('PATCH', path, { cookie: await signIn(user), body: change });
+    assert.equal(res.status, 403, user);
+  }
+
+  const dana = await signIn('dana');
+  const invalid = await call('PATCH', path, { cookie: dana, body: { category: 'nope', severity: '', team: 'x', reason: '' } });
+  assert.equal(invalid.status, 400);
+  assert.deepEqual(Object.keys(invalid.data.fields).sort(), ['category', 'reason', 'severity', 'team']);
+
+  const res = await call('PATCH', path, { cookie: dana, body: change });
+  assert.equal(res.status, 200);
+  const t = res.data.report.triage;
+  assert.deepEqual([t.state, t.category, t.severity, t.team, t.by], ['done', 'hvac', 'urgent', 'hvac', 'dispatcher']);
+  const entry = res.data.report.history.at(-1);
+  assert.equal(entry.by, 'Dana Patel (Dispatcher)');
+  assert.equal(entry.note, 'Sent to the HVAC team.');
+  assert.match(entry.detail, /vent is rattling/);
+
+  // Now in the HVAC technician's queue; managers can override too.
+  const casey = await call('GET', '/api/reports', { cookie: await signIn('casey') });
+  assert.ok(casey.data.reports.some(r => r.id === report.id));
+  const morgan = await call('PATCH', path, { cookie: await signIn('morgan'), body: { ...change, severity: 'emergency' } });
+  assert.equal(morgan.status, 200);
+
+  // Same team, so the reporter gets no new line in their history.
+  const seen = await call('GET', `/api/reports/${report.id}`, { cookie: alex });
+  assert.equal(seen.data.report.history.filter(h => h.note === 'Sent to the HVAC team.').length, 1);
+});
+
+test('triage override on an unknown report gives 404', async () => {
+  const res = await call('PATCH', '/api/reports/CF-9999/triage', {
+    cookie: await signIn('dana'), body: { category: 'hvac', severity: 'urgent', team: 'hvac', reason: 'x' },
+  });
+  assert.equal(res.status, 404);
 });

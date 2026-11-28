@@ -33,6 +33,7 @@ function publicUser(row) {
     displayName: row.display_name,
     role: row.role,
     roleLabel: ROLE_LABELS[row.role],
+    team: row.team || null,
   };
 }
 
@@ -93,7 +94,16 @@ function requireStaff(req, res, next) {
   next();
 }
 
+// Only the listed roles, e.g. requireRole(TRIAGE_ROLES) for dispatcher overrides.
+function requireRole(roles, message = 'You do not have permission to do this.') {
+  return (req, res, next) => {
+    if (!req.user) return res.status(401).json({ error: 'Sign in to continue.' });
+    if (!roles.includes(req.user.role)) return res.status(403).json({ error: message });
+    next();
+  };
+}
+
 module.exports = {
   hashPassword, verifyPassword, publicUser, createSession, endSession,
-  loadUser, requireUser, requireStaff,
+  loadUser, requireUser, requireStaff, requireRole,
 };

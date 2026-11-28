@@ -23,19 +23,77 @@ const ROLE_LABELS = {
   manager: 'Facilities manager',
 };
 
+// Roles that can change a report's category, severity or team.
+const TRIAGE_ROLES = ['dispatcher', 'manager'];
+
+// Triage: what kind of problem, how bad, and which team fixes it.
+const CATEGORIES = ['electrical', 'plumbing', 'hvac', 'structural', 'custodial', 'safety', 'other'];
+const CATEGORY_LABELS = {
+  electrical: 'Electrical',
+  plumbing: 'Plumbing',
+  hvac: 'Heating & cooling',
+  structural: 'Structural',
+  custodial: 'Custodial',
+  safety: 'Safety',
+  other: 'Other',
+};
+
+// Lowest to highest.
+const SEVERITIES = ['routine', 'urgent', 'emergency'];
+const SEVERITY_LABELS = { routine: 'Routine', urgent: 'Urgent', emergency: 'Emergency' };
+const severityRank = severity => SEVERITIES.indexOf(severity);
+
+const TEAMS = ['electrical', 'plumbing', 'hvac', 'grounds', 'custodial', 'safety'];
+const TEAM_LABELS = {
+  electrical: 'Electrical',
+  plumbing: 'Plumbing',
+  hvac: 'HVAC',
+  grounds: 'Building & Grounds',
+  custodial: 'Custodial',
+  safety: 'Safety',
+};
+
+// Which team each category goes to. "Other" has no team: a dispatcher decides.
+const CATEGORY_TEAM = {
+  electrical: 'electrical',
+  plumbing: 'plumbing',
+  hvac: 'hvac',
+  structural: 'grounds',
+  custodial: 'custodial',
+  safety: 'safety',
+  other: null,
+};
+
+// pending: waiting to be triaged; running: being triaged now;
+// done: has a team; needs_review: a dispatcher has to choose.
+const TRIAGE_STATES = ['pending', 'running', 'done', 'needs_review'];
+
+// Who made the triage decision.
+const TRIAGED_BY_LABELS = { rules: 'Keyword rules', ai: 'Triage AI', dispatcher: 'Dispatcher' };
+
 // Demo accounts stand in for campus sign-in (SSO) until it is connected.
 // DEMO ONLY: everyone shares one published password.
+// Technicians belong to one team and see that team's queue.
 const DEMO_PASSWORD = 'campusfix';
 const DEMO_ACCOUNTS = [
   { username: 'alex', displayName: 'Alex Kim', role: 'reporter', note: 'Student' },
   { username: 'jordan', displayName: 'Jordan Lee', role: 'reporter', note: 'Faculty' },
-  { username: 'sam', displayName: 'Sam Rivera', role: 'technician', note: 'Maintenance' },
+  { username: 'sam', displayName: 'Sam Rivera', role: 'technician', team: 'plumbing', note: 'Plumbing' },
+  { username: 'eli', displayName: 'Eli Brooks', role: 'technician', team: 'electrical', note: 'Electrical' },
+  { username: 'casey', displayName: 'Casey Nguyen', role: 'technician', team: 'hvac', note: 'HVAC' },
+  { username: 'taylor', displayName: 'Taylor Ortiz', role: 'technician', team: 'grounds', note: 'Building & Grounds' },
+  { username: 'jamie', displayName: 'Jamie Park', role: 'technician', team: 'custodial', note: 'Custodial' },
+  { username: 'quinn', displayName: 'Quinn Foster', role: 'technician', team: 'safety', note: 'Safety' },
   { username: 'dana', displayName: 'Dana Patel', role: 'dispatcher', note: 'Facilities' },
   { username: 'morgan', displayName: 'Morgan Chen', role: 'manager', note: 'Facilities' },
 ];
 
 function isStaff(user) {
   return Boolean(user) && STAFF_ROLES.includes(user.role);
+}
+
+function canChangeTriage(user) {
+  return Boolean(user) && TRIAGE_ROLES.includes(user.role);
 }
 
 // Photos arrive as JPEG data URLs (the browser resizes and re-encodes them).
@@ -84,9 +142,27 @@ function validateUpdate(report, status, note) {
   return errors;
 }
 
+// A dispatcher's change to category, severity and team. The reason is kept
+// in the history so every override can be explained later.
+function validateTriage(values) {
+  const errors = {};
+  if (!CATEGORIES.includes(values.category)) errors.category = 'Choose a category.';
+  if (!SEVERITIES.includes(values.severity)) errors.severity = 'Choose a severity.';
+  if (!TEAMS.includes(values.team)) errors.team = 'Choose a team.';
+  if (!values.reason) {
+    errors.reason = 'Say why you are changing this, for the history.';
+  } else if (values.reason.length > LIMITS.note) {
+    errors.reason = `Keep the reason under ${LIMITS.note} characters.`;
+  }
+  return errors;
+}
+
 if (typeof module === 'object') {
   module.exports = {
-    BUILDING_LIST, STATUSES, LIMITS, ROLES, STAFF_ROLES, ROLE_LABELS,
-    DEMO_PASSWORD, DEMO_ACCOUNTS, isStaff, isJpegDataUrl, validateReport, validateUpdate,
+    BUILDING_LIST, STATUSES, LIMITS, ROLES, STAFF_ROLES, ROLE_LABELS, TRIAGE_ROLES,
+    CATEGORIES, CATEGORY_LABELS, SEVERITIES, SEVERITY_LABELS, severityRank,
+    TEAMS, TEAM_LABELS, CATEGORY_TEAM, TRIAGE_STATES, TRIAGED_BY_LABELS,
+    DEMO_PASSWORD, DEMO_ACCOUNTS, isStaff, canChangeTriage, isJpegDataUrl,
+    validateReport, validateUpdate, validateTriage,
   };
 }

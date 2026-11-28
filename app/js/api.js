@@ -37,4 +37,5 @@ const api = {
   getReport: id => request('GET', reportUrl(id)),
   createReport: (values, photo) => request('POST', '/api/reports', { ...values, photo }),
   updateReport: (id, status, note) => request('PATCH', reportUrl(id), { status, note }),
+  changeTriage: (id, values) => request('PATCH', `${reportUrl(id)}/triage`, values),
 };

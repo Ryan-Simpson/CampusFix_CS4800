@@ -39,8 +39,41 @@ function locationText(report) {
   return `${report.building} · ${report.room}`;
 }
 
-function reportCard(report) {
-  const latest = report.history[report.history.length - 1];
+// ---------- Triage badges ----------
+
+const SEVERITY_ICONS = { routine: '●', urgent: '▲', emergency: '⬣' };
+
+function severityChip(severity) {
+  if (!severity) return '';
+  return `<span class="chip sev sev-${severity}"><span aria-hidden="true">${SEVERITY_ICONS[severity]}</span> ${SEVERITY_LABELS[severity]}</span>`;
+}
+
+function categoryChip(category) {
+  return category ? `<span class="chip chip-category">${escapeHtml(CATEGORY_LABELS[category])}</span>` : '';
+}
+
+const isTriaging = report => ['pending', 'running'].includes(report.triage.state);
+
+// Where a report is in triage, in words. Staff and reporters both see this.
+function triageWhere(report) {
+  const t = report.triage;
+  if (isTriaging(report)) return 'Being sorted…';
+  if (t.state === 'needs_review') return 'Waiting for a dispatcher';
+  return t.team ? `${TEAM_LABELS[t.team]} team` : '';
+}
+
+// The row of badges on a report card.
+function triageChips(report, staff) {
+  const t = report.triage;
+  if (isTriaging(report)) return '<span class="chip chip-pending">Triaging…</span>';
+  const chips = staff ? [severityChip(t.severity), categoryChip(t.category)] : [];
+  if (t.state === 'needs_review') chips.push('<span class="chip chip-review">Needs review</span>');
+  else if (t.team) chips.push(`<span class="small muted">→ ${escapeHtml(TEAM_LABELS[t.team])} team</span>`);
+  return chips.join(' ');
+}
+
+function reportCard(report, staff = false) {
+  const latest = [...report.history].reverse().find(h => h.kind === 'status') || report.history[0];
   return `
     <li>
       <a class="report-card" href="#/reports/${report.id}">
@@ -51,6 +84,7 @@ function reportCard(report) {
             ${statusBadge(report.status)}
           </div>
           <p class="muted clamp">${escapeHtml(report.description)}</p>
+          <div class="chips">${triageChips(report, staff)}</div>
           <p class="small muted">
             ${report.id} · Submitted ${timeAgo(report.createdAt)}
             ${latest.note ? ` · Latest note: “${escapeHtml(latest.note)}”` : ''}
@@ -162,10 +196,11 @@ function statusSteps(current) {
 function historyList(report) {
   const items = [...report.history].reverse().map(entry => `
     <li>
-      <div class="history-top">${statusBadge(entry.status)}
+      <div class="history-top">${entry.kind === 'triage' ? '<span class="badge badge-triage">Triage</span>' : statusBadge(entry.status)}
         <span class="small muted">${dateWithAgo(entry.at)} · ${escapeHtml(entry.by)}</span>
       </div>
       ${entry.note ? `<p>${escapeHtml(entry.note)}</p>` : ''}
+      ${entry.detail ? `<p class="small muted">${escapeHtml(entry.detail)}</p>` : ''}
     </li>`);
   return `<ul class="history">${items.join('')}</ul>`;
 }
@@ -192,6 +227,79 @@ function updateForm(report) {
         </div>
         <button type="submit" class="button primary">Save update</button>
       </form>
+    </section>`;
+}
+
+function selectOptions(values, labels, selected, prompt) {
+  return (prompt ? `<option value="">${prompt}</option>` : '') + values.map(v =>
+    `<option value="${v}"${v === selected ? ' selected' : ''}>${escapeHtml(labels[v])}</option>`).join('');
+}
+
+// Dispatchers and managers can correct the category, severity and team.
+function triageForm(report) {
+  const t = report.triage;
+  const team = t.team || CATEGORY_TEAM[t.category] || '';
+  return `
+    <details class="triage-change" id="triage-details">
+      <summary>Change triage</summary>
+      <form id="triage-form" class="form" novalidate>
+        <div class="triage-fields">
+          <div class="field">
+            <label for="triage-category">Category</label>
+            <select id="triage-category" name="category" aria-describedby="category-error">
+              ${selectOptions(CATEGORIES, CATEGORY_LABELS, t.category, 'Choose…')}</select>
+            <p class="field-error" id="category-error"></p>
+          </div>
+          <div class="field">
+            <label for="triage-severity">Severity</label>
+            <select id="triage-severity" name="severity" aria-describedby="severity-error">
+              ${selectOptions(SEVERITIES, SEVERITY_LABELS, t.severity, 'Choose…')}</select>
+            <p class="field-error" id="severity-error"></p>
+          </div>
+          <div class="field">
+            <label for="triage-team">Team</label>
+            <select id="triage-team" name="team" aria-describedby="team-error">
+              ${selectOptions(TEAMS, TEAM_LABELS, team, 'Choose…')}</select>
+            <p class="field-error" id="team-error"></p>
+          </div>
+        </div>
+        <div class="field">
+          <label for="triage-reason">Reason</label>
+          <textarea id="triage-reason" name="reason" rows="2" maxlength="${LIMITS.note}"
+            placeholder="e.g. The photo shows a gas line, not a water pipe."
+            aria-describedby="reason-hint reason-error"></textarea>
+          <p class="hint" id="reason-hint">Kept in the history. The reporter sees only which team it went to.</p>
+          <p class="field-error" id="reason-error"></p>
+        </div>
+        <div class="form-actions"><button type="submit" class="button primary">Save triage</button></div>
+      </form>
+    </details>`;
+}
+
+// Staff see what was decided, by whom, and why.
+function triagePanel(report, user) {
+  const t = report.triage;
+  let body;
+  if (isTriaging(report)) {
+    body = '<p class="triaging" aria-live="polite">Sorting this report… this page updates on its own.</p>';
+  } else {
+    const confidence = typeof t.confidence === 'number' ? `<dt>Confidence</dt><dd>${Math.round(t.confidence * 100)}%</dd>` : '';
+    body = `
+      ${t.state === 'needs_review' ? '<div class="alert alert-info">No team yet: the rules could not decide. Choose one below.</div>' : ''}
+      <dl class="triage-grid">
+        <dt>Severity</dt><dd>${severityChip(t.severity) || '—'}</dd>
+        <dt>Category</dt><dd>${t.category ? escapeHtml(CATEGORY_LABELS[t.category]) : '—'}</dd>
+        <dt>Team</dt><dd>${t.team ? escapeHtml(TEAM_LABELS[t.team]) : '—'}</dd>
+        <dt>Decided by</dt><dd>${escapeHtml(TRIAGED_BY_LABELS[t.by] || '—')}</dd>
+        ${confidence}
+      </dl>
+      ${t.reason ? `<p class="triage-reason"><strong>Why:</strong> ${escapeHtml(t.reason)}</p>` : ''}`;
+  }
+  return `
+    <section class="card triage-panel" aria-labelledby="triage-heading">
+      <h2 id="triage-heading">Triage</h2>
+      ${body}
+      ${canChangeTriage(user) && !isTriaging(report) ? triageForm(report) : ''}
     </section>`;
 }
 
@@ -229,11 +337,13 @@ function renderDetail(report, user) {
       <dl class="card details">
         <dt>Problem</dt><dd>${escapeHtml(report.description)}</dd>
         <dt>Location</dt><dd>${escapeHtml(locationText(report))}</dd>
+        ${staff ? '' : `<dt>Assigned to</dt><dd>${escapeHtml(triageWhere(report))}</dd>`}
         <dt>Submitted</dt><dd>${dateWithAgo(report.createdAt)}</dd>
         <dt>Last updated</dt><dd>${dateWithAgo(report.updatedAt)}</dd>
       </dl>
     </div>
 
+    ${staff ? triagePanel(report, user) : ''}
     ${staff ? updateForm(report) : ''}
 
     <section aria-labelledby="history-heading">
@@ -242,31 +352,61 @@ function renderDetail(report, user) {
     </section>`;
 }
 
-const QUEUE_FILTERS = { open: 'Open', resolved: 'Resolved', all: 'All' };
+const QUEUE_FILTERS = { open: 'Open', review: 'Needs review', resolved: 'Resolved', all: 'All' };
 
-// Oldest open report first, so nothing waits forever at the bottom.
-function renderMaintenance(reports, filter) {
-  const shown = reports
-    .filter(r => filter === 'all' || (filter === 'resolved') === (r.status === 'Resolved'))
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+// Most severe first, then oldest first, so nothing waits forever at the
+// bottom. Reports still being triaged go on top so they are noticed.
+function queueOrder(a, b) {
+  const rank = r => (isTriaging(r) ? 99 : severityRank(r.triage.severity));
+  return rank(b) - rank(a) || a.createdAt.localeCompare(b.createdAt);
+}
 
-  const openCount = reports.filter(r => r.status !== 'Resolved').length;
-  const tabs = Object.entries(QUEUE_FILTERS).map(([key, label]) => `
-    <a href="#/maintenance/${key}" class="tab"${key === filter ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+function matchesFilter(report, filter) {
+  if (filter === 'all') return true;
+  if (filter === 'resolved') return report.status === 'Resolved';
+  if (filter === 'review') return report.status !== 'Resolved' && report.triage.state === 'needs_review';
+  return report.status !== 'Resolved';
+}
+
+// Technicians get their team's queue (the server only sends those).
+// Dispatchers and managers see every team, with a team filter.
+function renderMaintenance(reports, filter, user, team) {
+  const allTeams = !(user.role === 'technician' && user.team);
+  const inTeam = reports.filter(r => !team || r.triage.team === team);
+  const shown = inTeam.filter(r => matchesFilter(r, filter)).sort(queueOrder);
+
+  const count = key => inTeam.filter(r => matchesFilter(r, key)).length;
+  const filters = Object.entries(QUEUE_FILTERS).filter(([key]) => allTeams || key !== 'review');
+  const tabs = filters.map(([key, label]) => {
+    const n = key === 'review' ? count('review') : null;
+    const suffix = team ? `/${team}` : '';
+    return `<a href="#/maintenance/${key}${suffix}" class="tab${key === 'review' && n ? ' tab-alert' : ''}"${key === filter ? ' aria-current="page"' : ''}>${label}${n ? ` (${n})` : ''}</a>`;
+  }).join('');
+
+  const teamPicker = allTeams ? `
+    <div class="field team-filter">
+      <label for="team-filter">Team</label>
+      <select id="team-filter">${selectOptions(TEAMS, TEAM_LABELS, team, 'All teams')}</select>
+    </div>` : '';
 
   const list = shown.length
-    ? `<ul class="report-list">${shown.map(reportCard).join('')}</ul>`
+    ? `<ul class="report-list">${shown.map(r => reportCard(r, true)).join('')}</ul>`
     : emptyState(
-        filter === 'resolved' ? 'Nothing resolved yet' : 'No reports here',
-        filter === 'open' ? 'All caught up. New reports from reporters will appear here.' : 'Reports will appear here once they match this filter.'
+        filter === 'resolved' ? 'Nothing resolved yet' : filter === 'review' ? 'Nothing to review' : 'No reports here',
+        filter === 'open' ? 'All caught up. New reports will appear here once they are triaged.'
+          : filter === 'review' ? 'Reports the rules cannot place will wait here for you.'
+          : 'Reports will appear here once they match this filter.'
       );
 
+  const openCount = count('open');
+  const title = allTeams ? 'Maintenance queue' : `${TEAM_LABELS[user.team]} queue`;
   return `
     <div class="page-head">
       <div>
-        <h1>Maintenance queue</h1>
-        <p class="muted">${openCount} open report${openCount === 1 ? '' : 's'}. Open a report to update its status.</p>
+        <h1>${escapeHtml(title)}</h1>
+        <p class="muted">${openCount} open report${openCount === 1 ? '' : 's'}, most severe first. Open a report to update it.</p>
       </div>
+      ${teamPicker}
     </div>
     <nav class="tabs" aria-label="Filter reports">${tabs}</nav>
     ${list}`;
@@ -280,7 +420,7 @@ function renderNotFound(homeHash) {
 
 function renderStaffOnly() {
   return emptyState('Maintenance staff only',
-    'Sign in with a staff account (sam, dana, or morgan) to see the maintenance queue.');
+    'Sign in with a staff account (a technician such as sam, or dana or morgan) to see the maintenance queue.');
 }
 
 function renderLoadError(message) {

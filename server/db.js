@@ -49,6 +49,43 @@ const MIGRATIONS = [
   );
   CREATE INDEX report_history_report ON report_history(report_id);
   `,
+
+  // 2: triage. Reports get a category, severity and team; technicians get a
+  // team; history rows can come from an automatic actor ("rules", later "ai")
+  // instead of a user, and can be triage events as well as status changes.
+  `
+  ALTER TABLE users ADD COLUMN team TEXT;
+
+  ALTER TABLE reports ADD COLUMN category TEXT;
+  ALTER TABLE reports ADD COLUMN severity TEXT;
+  ALTER TABLE reports ADD COLUMN team TEXT;
+  ALTER TABLE reports ADD COLUMN triage_state TEXT NOT NULL DEFAULT 'pending';
+  ALTER TABLE reports ADD COLUMN triaged_by TEXT;
+  ALTER TABLE reports ADD COLUMN triage_confidence REAL;
+  ALTER TABLE reports ADD COLUMN triage_reason TEXT;
+  ALTER TABLE reports ADD COLUMN triaged_at TEXT;
+  CREATE INDEX reports_team ON reports(team);
+  CREATE INDEX reports_triage_state ON reports(triage_state);
+
+  -- SQLite cannot drop NOT NULL from a column, so rebuild the history table.
+  CREATE TABLE report_history_v2 (
+    id        INTEGER PRIMARY KEY,
+    report_id TEXT NOT NULL REFERENCES reports(id) ON DELETE CASCADE,
+    kind      TEXT NOT NULL DEFAULT 'status' CHECK (kind IN ('status', 'triage')),
+    status    TEXT NOT NULL,
+    note      TEXT NOT NULL DEFAULT '',   -- shown to everyone who can see the report
+    detail    TEXT NOT NULL DEFAULT '',   -- staff only
+    user_id   INTEGER REFERENCES users(id),
+    actor     TEXT,                       -- set when no user made the change
+    at        TEXT NOT NULL,
+    CHECK (user_id IS NOT NULL OR actor IS NOT NULL)
+  );
+  INSERT INTO report_history_v2 (id, report_id, status, note, user_id, at)
+    SELECT id, report_id, status, note, user_id, at FROM report_history;
+  DROP TABLE report_history;
+  ALTER TABLE report_history_v2 RENAME TO report_history;
+  CREATE INDEX report_history_report ON report_history(report_id);
+  `,
 ];
 
 function migrate(db) {
@@ -66,13 +103,18 @@ function migrate(db) {
   }
 }
 
+// Adds any demo account that is missing (so an older database gains the new
+// technicians) and keeps each demo account's team up to date.
 function seedDemoAccounts(db) {
-  const { count } = db.prepare('SELECT COUNT(*) AS count FROM users').get();
-  if (count > 0) return;
+  const exists = db.prepare('SELECT 1 FROM users WHERE username = ?');
   const insert = db.prepare(
     'INSERT INTO users (username, display_name, role, password_hash) VALUES (?, ?, ?, ?)');
+  const setTeam = db.prepare('UPDATE users SET role = ?, team = ? WHERE username = ?');
   for (const account of DEMO_ACCOUNTS) {
-    insert.run(account.username, account.displayName, account.role, hashPassword(DEMO_PASSWORD));
+    if (!exists.get(account.username)) {
+      insert.run(account.username, account.displayName, account.role, hashPassword(DEMO_PASSWORD));
+    }
+    setTeam.run(account.role, account.team || null, account.username);
   }
 }
 

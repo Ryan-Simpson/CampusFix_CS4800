@@ -12,6 +12,6 @@ const db = openDatabase(process.env.DB_PATH || DEFAULT_DB_PATH);
 
 createApp({ db }).listen(port, () => {
   console.log(`CampusFix is running at http://localhost:${port}`);
-  console.log('Demo accounts: alex, jordan (reporters), sam (technician), dana (dispatcher),');
-  console.log('morgan (manager). Password for all: campusfix');
+  console.log('Demo accounts: alex, jordan (reporters); sam, eli, casey, taylor, jamie, quinn');
+  console.log('(technicians, one per team); dana (dispatcher); morgan (manager). Password: campusfix');
 });
