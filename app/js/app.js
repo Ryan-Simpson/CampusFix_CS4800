@@ -4,18 +4,22 @@
 //   #/                     reporter's list of their reports
 //   #/new                  new report form
 //   #/reports/CF-1001      report detail (plus update form for staff)
-//   #/maintenance/open     maintenance queue (filters: open, resolved, all)
+//   #/maintenance/open     maintenance queue (filters: open, review, resolved, all)
+//   #/maintenance/open/plumbing   ...for one team (dispatchers and managers)
 //
 // Signed out, every route shows the sign-in page, then opens the route
 // after signing in.
 
 const REFRESH_MS = 15000;
+const TRIAGE_REFRESH_MS = 2000; // faster while a report on screen is being triaged
 
 let currentUser = null;
 let flashMessage = '';
 let pendingPhoto = null;   // resized photo from the new-report form, as a data URL
 let renderTicket = 0;      // ignores slow responses for pages already left
 let shownSignature = '';   // what the current page shows, to skip no-op refreshes
+let shownTriaging = false; // the current page shows a report still being triaged
+let lastRender = 0;
 
 const viewEl = document.getElementById('view');
 
@@ -31,17 +35,17 @@ function navigate(hash, message = '') {
 }
 
 function currentRoute() {
-  const [page = '', param = ''] = location.hash.replace(/^#\/?/, '').split('/');
-  return { page, param: decodeURIComponent(param) };
+  const [page = '', param = '', extra = ''] = location.hash.replace(/^#\/?/, '').split('/');
+  return { page, param: decodeURIComponent(param), extra: decodeURIComponent(extra) };
 }
 
 // Fetches what a page needs and returns { html, setup, signature }, or
 // { redirect } to send the user somewhere else.
-async function loadPage(page, param) {
+async function loadPage(page, param, extra) {
   if (page === '') {
     if (isStaff(currentUser)) return { redirect: '#/maintenance/open' };
     const { reports } = await api.listReports();
-    return { html: renderReporterHome(reports), signature: signatureOf(reports) };
+    return { html: renderReporterHome(reports), signature: signatureOf(reports), triaging: reports.some(isTriaging) };
   }
   if (page === 'new') {
     return { html: renderNewReport(), setup: setUpReportForm };
@@ -51,8 +55,12 @@ async function loadPage(page, param) {
       const { report } = await api.getReport(param);
       return {
         html: renderDetail(report, currentUser),
-        setup: isStaff(currentUser) ? () => setUpUpdateForm(report) : null,
+        setup: isStaff(currentUser) ? () => {
+          setUpUpdateForm(report);
+          if (document.getElementById('triage-form')) setUpTriageForm(report);
+        } : null,
         signature: signatureOf([report]),
+        triaging: isTriaging(report),
       };
     } catch (error) {
       if (error.status === 404) return { html: renderNotFound(homeHash()) };
@@ -62,8 +70,14 @@ async function loadPage(page, param) {
   if (page === 'maintenance') {
     if (!isStaff(currentUser)) return { html: renderStaffOnly() };
     const filter = param in QUEUE_FILTERS ? param : 'open';
+    const team = TEAMS.includes(extra) ? extra : '';
     const { reports } = await api.listReports();
-    return { html: renderMaintenance(reports, filter), signature: filter + signatureOf(reports) };
+    return {
+      html: renderMaintenance(reports, filter, currentUser, team),
+      setup: () => setUpTeamFilter(filter),
+      signature: filter + team + signatureOf(reports),
+      triaging: reports.some(isTriaging),
+    };
   }
   return { html: renderNotFound(homeHash()) };
 }
@@ -74,7 +88,8 @@ const signatureOf = reports => reports.map(r => r.id + r.updatedAt).join('|');
 // so it does not disturb reading or keyboard focus.
 async function render({ quiet = false } = {}) {
   const ticket = ++renderTicket;
-  const { page, param } = currentRoute();
+  lastRender = Date.now();
+  const { page, param, extra } = currentRoute();
   renderHeader(page);
 
   if (!currentUser) {
@@ -88,7 +103,7 @@ async function render({ quiet = false } = {}) {
   if (!quiet) viewEl.setAttribute('aria-busy', 'true');
   let result;
   try {
-    result = await loadPage(page, param);
+    result = await loadPage(page, param, extra);
   } catch (error) {
     if (ticket !== renderTicket) return;
     viewEl.removeAttribute('aria-busy');
@@ -111,6 +126,7 @@ async function render({ quiet = false } = {}) {
     location.replace(result.redirect);
     return;
   }
+  shownTriaging = Boolean(result.triaging);
   if (quiet && result.signature === shownSignature) return;
 
   viewEl.innerHTML = result.html;
@@ -354,12 +370,57 @@ function setUpUpdateForm(report) {
   });
 }
 
+// The team picker on the queue page (dispatchers and managers).
+function setUpTeamFilter(filter) {
+  const picker = document.getElementById('team-filter');
+  if (!picker) return;
+  picker.addEventListener('change', () => {
+    navigate(`#/maintenance/${filter}${picker.value ? `/${picker.value}` : ''}`);
+  });
+}
+
+function setUpTriageForm(report) {
+  const form = document.getElementById('triage-form');
+  const { category, team } = form.elements;
+  const submitButton = form.querySelector('[type="submit"]');
+  const fieldNames = ['category', 'severity', 'team', 'reason'];
+
+  // Choosing a category suggests its usual team.
+  category.addEventListener('change', () => {
+    if (CATEGORY_TEAM[category.value]) team.value = CATEGORY_TEAM[category.value];
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const values = {
+      category: form.elements.category.value,
+      severity: form.elements.severity.value,
+      team: form.elements.team.value,
+      reason: form.elements.reason.value.trim(),
+    };
+    if (!showFieldErrors(form, fieldNames, validateTriage(values))) return;
+
+    submitButton.disabled = true;
+    try {
+      await api.changeTriage(report.id, values);
+      navigate(location.hash, `Report ${report.id} sent to the ${TEAM_LABELS[values.team]} team as ${SEVERITY_LABELS[values.severity]}.`);
+    } catch (error) {
+      submitButton.disabled = false;
+      if (error.status === 401) return render();
+      const errors = Object.keys(error.fields).length ? error.fields : { reason: error.message };
+      showFieldErrors(form, fieldNames, errors);
+    }
+  });
+}
+
 // Background refresh, so staff see new reports and reporters see updates
 // without reloading. Skipped while someone is filling in a form.
 function isEditing() {
   if (currentRoute().page === 'new') return true;
   const form = document.getElementById('update-form');
-  return Boolean(form) && (form.contains(document.activeElement) || form.elements.note.value.trim() !== '');
+  if (form && (form.contains(document.activeElement) || form.elements.note.value.trim() !== '')) return true;
+  const triageDetails = document.getElementById('triage-details');
+  return Boolean(triageDetails && triageDetails.open);
 }
 
 function refreshQuietly() {
@@ -368,7 +429,12 @@ function refreshQuietly() {
   }
 }
 
-setInterval(refreshQuietly, REFRESH_MS);
+// Every 15 seconds, or every 2 while a report on screen is being triaged,
+// so "Triaging…" turns into a team without a reload.
+setInterval(() => {
+  const wait = shownTriaging ? TRIAGE_REFRESH_MS : REFRESH_MS;
+  if (Date.now() - lastRender >= wait) refreshQuietly();
+}, 1000);
 document.addEventListener('visibilitychange', refreshQuietly);
 
 window.addEventListener('hashchange', () => {

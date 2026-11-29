@@ -4,77 +4,131 @@
 //   GET   /api/me                   the signed-in user, or { user: null }
 //   POST  /api/login                { username, password }
 //   POST  /api/logout
-//   GET   /api/reports              reporters: their own; staff: all
+//   GET   /api/reports              reporters: their own; technicians: their team's;
+//                                   dispatchers and managers: all
 //   POST  /api/reports              { building, room, description, photo }
 //   GET   /api/reports/:id          one report with its history
 //   GET   /api/reports/:id/photo    the JPEG
 //   PATCH /api/reports/:id          staff only: { status, note }
+//   PATCH /api/reports/:id/triage   dispatchers and managers: { category, severity, team, reason }
 //
 // A reporter asking for someone else's report gets 404, not 403, so report
-// IDs cannot be probed.
+// IDs cannot be probed. New reports are triaged in the background (see
+// triage/queue.js), so a report starts with triage state "pending".
 
 const express = require('express');
 const {
   hashPassword, verifyPassword, publicUser, createSession, endSession,
-  requireUser, requireStaff,
+  requireUser, requireStaff, requireRole,
 } = require('./auth');
-const { isStaff, ROLE_LABELS, validateReport, validateUpdate } = require('../app/js/shared');
+const {
+  isStaff, ROLE_LABELS, TRIAGE_ROLES, TRIAGED_BY_LABELS, TEAM_LABELS, CATEGORY_LABELS, SEVERITY_LABELS,
+  validateReport, validateUpdate, validateTriage,
+} = require('../app/js/shared');
 
 const text = value => (typeof value === 'string' ? value.trim() : '');
 
-function apiRouter(db) {
+const REPORT_COLUMNS = `id, reporter_id, building, room, description, status, created_at, updated_at,
+  category, severity, team, triage_state, triaged_by, triage_confidence, triage_reason, triaged_at`;
+
+const HISTORY_COLUMNS = `h.report_id, h.kind, h.status, h.note, h.detail, h.actor, h.at, u.display_name, u.role`;
+
+function apiRouter(db, triage) {
   const router = express.Router();
 
   const q = {
     userByName: db.prepare('SELECT * FROM users WHERE username = ?'),
-    report: db.prepare(`SELECT id, reporter_id, building, room, description, status, created_at, updated_at
-                        FROM reports WHERE id = ?`),
-    allReports: db.prepare(`SELECT id, reporter_id, building, room, description, status, created_at, updated_at
-                            FROM reports ORDER BY created_at`),
-    reportsBy: db.prepare(`SELECT id, reporter_id, building, room, description, status, created_at, updated_at
-                           FROM reports WHERE reporter_id = ? ORDER BY created_at`),
+    report: db.prepare(`SELECT ${REPORT_COLUMNS} FROM reports WHERE id = ?`),
+    allReports: db.prepare(`SELECT ${REPORT_COLUMNS} FROM reports ORDER BY created_at`),
+    teamReports: db.prepare(`SELECT ${REPORT_COLUMNS} FROM reports WHERE team = ? ORDER BY created_at`),
+    reportsBy: db.prepare(`SELECT ${REPORT_COLUMNS} FROM reports WHERE reporter_id = ? ORDER BY created_at`),
     photo: db.prepare('SELECT reporter_id, photo FROM reports WHERE id = ?'),
     maxId: db.prepare(`SELECT MAX(CAST(SUBSTR(id, 4) AS INTEGER)) AS n FROM reports`),
     insertReport: db.prepare(`INSERT INTO reports
       (id, reporter_id, building, room, description, photo, status, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, 'Submitted', ?, ?)`),
     updateStatus: db.prepare('UPDATE reports SET status = ?, updated_at = ? WHERE id = ?'),
-    insertHistory: db.prepare(`INSERT INTO report_history (report_id, status, note, user_id, at)
-                               VALUES (?, ?, ?, ?, ?)`),
-    history: db.prepare(`SELECT h.report_id, h.status, h.note, h.at, u.display_name, u.role
-                         FROM report_history h JOIN users u ON u.id = h.user_id
+    updateTriage: db.prepare(`UPDATE reports SET category = ?, severity = ?, team = ?, triage_state = 'done',
+      triaged_by = 'dispatcher', triage_confidence = NULL, triage_reason = ?, triaged_at = ?, updated_at = ?
+      WHERE id = ?`),
+    insertHistory: db.prepare(`INSERT INTO report_history (report_id, kind, status, note, detail, user_id, at)
+                               VALUES (?, ?, ?, ?, ?, ?, ?)`),
+    history: db.prepare(`SELECT ${HISTORY_COLUMNS}
+                         FROM report_history h LEFT JOIN users u ON u.id = h.user_id
                          ORDER BY h.at, h.id`),
-    historyFor: db.prepare(`SELECT h.report_id, h.status, h.note, h.at, u.display_name, u.role
-                            FROM report_history h JOIN users u ON u.id = h.user_id
+    historyFor: db.prepare(`SELECT ${HISTORY_COLUMNS}
+                            FROM report_history h LEFT JOIN users u ON u.id = h.user_id
                             WHERE h.report_id = ? ORDER BY h.at, h.id`),
   };
 
   // Staff names are shown; reporters appear only as "Reporter" so staff do not
-  // see who filed a report unless they need to (privacy, NFR-8).
-  const historyEntry = row => ({
-    status: row.status,
-    note: row.note,
-    by: row.role === 'reporter' ? 'Reporter' : `${row.display_name} (${ROLE_LABELS[row.role]})`,
-    at: row.at,
-  });
+  // see who filed a report unless they need to (privacy, NFR-8). Automatic
+  // steps show as "Keyword rules" or "Triage AI" to staff, "CampusFix" to
+  // reporters. The detail (category, severity, reasoning) is staff only.
+  function historyEntry(row, staff) {
+    let by;
+    if (row.actor) by = staff ? TRIAGED_BY_LABELS[row.actor] || row.actor : 'CampusFix';
+    else by = row.role === 'reporter' ? 'Reporter' : `${row.display_name} (${ROLE_LABELS[row.role]})`;
+    const entry = { kind: row.kind, status: row.status, note: row.note, by, at: row.at };
+    if (staff) entry.detail = row.detail;
+    return entry;
+  }
 
-  const toJson = (row, historyRows) => ({
-    id: row.id,
-    building: row.building,
-    room: row.room,
-    description: row.description,
-    status: row.status,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-    photoUrl: `/api/reports/${row.id}/photo`,
-    history: historyRows.map(historyEntry),
-  });
+  // Reporters see where their report went; staff see the whole decision.
+  function triageJson(row, staff) {
+    if (!staff) return { state: row.triage_state, team: row.team };
+    return {
+      state: row.triage_state,
+      category: row.category,
+      severity: row.severity,
+      team: row.team,
+      by: row.triaged_by,
+      confidence: row.triage_confidence,
+      reason: row.triage_reason,
+      at: row.triaged_at,
+    };
+  }
+
+  const toJson = (row, historyRows, user) => {
+    const staff = isStaff(user);
+    return {
+      id: row.id,
+      building: row.building,
+      room: row.room,
+      description: row.description,
+      status: row.status,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+      photoUrl: `/api/reports/${row.id}/photo`,
+      triage: triageJson(row, staff),
+      // Staff-only triage changes (no note for the reporter) are hidden from reporters.
+      history: historyRows.filter(h => staff || h.kind === 'status' || h.note).map(h => historyEntry(h, staff)),
+    };
+  };
 
   const canSee = (user, row) => isStaff(user) || row.reporter_id === user.id;
 
-  function reportWithHistory(id) {
+  function reportWithHistory(id, user) {
     const row = q.report.get(id);
-    return row && toJson(row, q.historyFor.all(id));
+    return row && toJson(row, q.historyFor.all(id), user);
+  }
+
+  function reportsFor(user) {
+    if (!isStaff(user)) return q.reportsBy.all(user.id);
+    if (user.role === 'technician' && user.team) return q.teamReports.all(user.team);
+    return q.allReports.all();
+  }
+
+  function inTransaction(fn) {
+    db.exec('BEGIN');
+    try {
+      const result = fn();
+      db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   // A hash to check against when the username does not exist, so a wrong
@@ -105,10 +159,10 @@ function apiRouter(db) {
   });
 
   router.get('/reports', requireUser, (req, res) => {
-    const rows = isStaff(req.user) ? q.allReports.all() : q.reportsBy.all(req.user.id);
+    const rows = reportsFor(req.user);
     const byReport = new Map(rows.map(row => [row.id, []]));
     for (const h of q.history.all()) byReport.get(h.report_id)?.push(h);
-    res.json({ reports: rows.map(row => toJson(row, byReport.get(row.id))) });
+    res.json({ reports: rows.map(row => toJson(row, byReport.get(row.id), req.user)) });
   });
 
   router.post('/reports', requireUser, (req, res) => {
@@ -127,25 +181,21 @@ function apiRouter(db) {
     const now = new Date().toISOString();
     // No await between reading the highest ID and inserting, so two
     // submissions cannot get the same ID.
-    db.exec('BEGIN');
-    let id;
-    try {
-      id = `CF-${Math.max(1000, q.maxId.get().n || 0) + 1}`;
-      q.insertReport.run(id, req.user.id, values.building, values.room, values.description,
+    const id = inTransaction(() => {
+      const newId = `CF-${Math.max(1000, q.maxId.get().n || 0) + 1}`;
+      q.insertReport.run(newId, req.user.id, values.building, values.room, values.description,
         photoBytes, now, now);
-      q.insertHistory.run(id, 'Submitted', '', req.user.id, now);
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-    res.status(201).json({ report: reportWithHistory(id) });
+      q.insertHistory.run(newId, 'status', 'Submitted', '', '', req.user.id, now);
+      return newId;
+    });
+    res.status(201).json({ report: reportWithHistory(id, req.user) });
+    triage.enqueue(id); // runs after this response is sent
   });
 
   router.get('/reports/:id', requireUser, (req, res) => {
     const row = q.report.get(req.params.id);
     if (!row || !canSee(req.user, row)) return res.status(404).json({ error: 'Report not found.' });
-    res.json({ report: reportWithHistory(row.id) });
+    res.json({ report: reportWithHistory(row.id, req.user) });
   });
 
   router.get('/reports/:id/photo', requireUser, (req, res) => {
@@ -167,17 +217,43 @@ function apiRouter(db) {
     }
 
     const now = new Date().toISOString();
-    db.exec('BEGIN');
-    try {
+    inTransaction(() => {
       q.updateStatus.run(status, now, row.id);
-      q.insertHistory.run(row.id, status, note, req.user.id, now);
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-    res.json({ report: reportWithHistory(row.id) });
+      q.insertHistory.run(row.id, 'status', status, note, '', req.user.id, now);
+    });
+    res.json({ report: reportWithHistory(row.id, req.user) });
   });
+
+  // Dispatcher override (FR-6, FR-8). Wins over a triage still in progress:
+  // the background job only saves if the report is still being triaged.
+  router.patch('/reports/:id/triage',
+    requireRole(TRIAGE_ROLES, 'Only dispatchers and facilities managers can change triage.'),
+    (req, res) => {
+      const row = q.report.get(req.params.id);
+      if (!row) return res.status(404).json({ error: 'Report not found.' });
+
+      const values = {
+        category: text(req.body?.category),
+        severity: text(req.body?.severity),
+        team: text(req.body?.team),
+        reason: text(req.body?.reason),
+      };
+      const fields = validateTriage(values);
+      if (Object.keys(fields).length) {
+        return res.status(400).json({ error: 'Some fields need fixing.', fields });
+      }
+
+      const now = new Date().toISOString();
+      // The reporter only hears about it when the team changes.
+      const note = values.team !== row.team ? `Sent to the ${TEAM_LABELS[values.team]} team.` : '';
+      const detail = `Changed to ${CATEGORY_LABELS[values.category]} · ${SEVERITY_LABELS[values.severity]} · ` +
+        `${TEAM_LABELS[values.team]}. Reason: ${values.reason}`;
+      inTransaction(() => {
+        q.updateTriage.run(values.category, values.severity, values.team, values.reason, now, now, row.id);
+        q.insertHistory.run(row.id, 'triage', row.status, note, detail, req.user.id, now);
+      });
+      res.json({ report: reportWithHistory(row.id, req.user) });
+    });
 
   return router;
 }
