@@ -276,6 +276,91 @@ function triageForm(report) {
     </details>`;
 }
 
+// "850 ms" or "1.4 s"
+function formatMs(ms) {
+  return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+}
+
+// The AI's answer exactly as it came back, or null if it is not JSON.
+function parseAiAnswer(raw) {
+  try {
+    const value = JSON.parse(raw);
+    return value && typeof value === 'object' ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function prettyJson(raw) {
+  const value = parseAiAnswer(raw);
+  return value ? JSON.stringify(value, null, 2) : raw;
+}
+
+// The model's own words for a value, so an unexpected one is still shown safely.
+const aiLabel = (value, labels) => escapeHtml(labels[value] || String(value ?? '—'));
+
+// Side by side: what the AI answered (before the safety check) and what
+// the keyword rules would have said.
+function aiVsRules(t) {
+  const ai = t.model && t.aiRaw ? parseAiAnswer(t.aiRaw) : null;
+  if (!ai || !t.rules) return '';
+  const row = (name, aiValue, rulesValue, labels) => {
+    const same = aiValue === rulesValue;
+    return `<tr>
+      <th scope="row">${name}</th>
+      <td>${aiLabel(aiValue, labels)}</td>
+      <td>${aiLabel(rulesValue, labels)}</td>
+      <td>${same ? '<span aria-hidden="true">=</span> Same' : '<span aria-hidden="true">≠</span> <strong>Different</strong>'}</td>
+    </tr>`;
+  };
+  return `
+    <table class="compare">
+      <caption>AI said vs keyword rules said</caption>
+      <thead><tr><th scope="col"></th><th scope="col"><span aria-hidden="true">✦</span> AI said</th>
+        <th scope="col">Keyword rules said</th><th scope="col">Match</th></tr></thead>
+      <tbody>
+        ${row('Category', ai.category, t.rules.category, CATEGORY_LABELS)}
+        ${row('Severity', ai.severity, t.rules.severity, SEVERITY_LABELS)}
+      </tbody>
+    </table>
+    <p class="small muted">Rules: ${escapeHtml(t.rules.reason || '')}</p>`;
+}
+
+// What triage did, step by step, with how long each step took.
+function stepsList(t) {
+  if (!t.steps || !t.steps.length) return '';
+  const items = t.steps.map(s => `
+    <li><strong>${escapeHtml(s.label)}</strong> <span class="small muted">(${formatMs(Number(s.ms) || 0)})</span>
+      <br><span class="small">${escapeHtml(s.detail || '')}</span></li>`).join('');
+  return `
+    <details class="triage-more">
+      <summary>Steps (${t.steps.length})${typeof t.ms === 'number' ? `, ${formatMs(t.ms)} in total` : ''}</summary>
+      <ol class="triage-steps">${items}</ol>
+    </details>`;
+}
+
+// Header badge for staff: is the AI doing the triage right now?
+// Managers get a button that switches it on or off.
+function aiBadge(status, user) {
+  if (!status) return '';
+  let cls, icon, text;
+  if (status.enabled && status.reachable) {
+    [cls, icon, text] = ['ai-on', '✦', 'AI online'];
+  } else if (!status.enabled) {
+    [cls, icon, text] = ['ai-off', '○', 'AI off'];
+  } else {
+    [cls, icon, text] = ['ai-off', '⚠', status.url_set ? 'Rules only: AI unreachable' : 'Rules only: AI not set up'];
+  }
+  const detail = status.url_set ? `Model ${status.model}${status.problem ? ` (${status.problem})` : ''}` : 'OLLAMA_URL is not set';
+  const content = `<span aria-hidden="true">${icon}</span> ${text}`;
+  if (user.role !== 'manager') {
+    return `<span class="ai-badge ${cls}" title="${escapeHtml(detail)}">${content}</span>`;
+  }
+  const action = status.enabled ? 'Turn the AI off (use keyword rules only)' : 'Turn the AI on';
+  return `<button type="button" class="ai-badge ${cls}" id="ai-toggle" data-enabled="${status.enabled}"
+    aria-label="${escapeHtml(`${text}. ${action}`)}" title="${escapeHtml(`${detail}. Click: ${action}.`)}">${content}</button>`;
+}
+
 // Staff see what was decided, by whom, and why.
 function triagePanel(report, user) {
   const t = report.triage;
@@ -284,16 +369,30 @@ function triagePanel(report, user) {
     body = '<p class="triaging" aria-live="polite">Sorting this report… this page updates on its own.</p>';
   } else {
     const confidence = typeof t.confidence === 'number' ? `<dt>Confidence</dt><dd>${Math.round(t.confidence * 100)}%</dd>` : '';
+    const urgency = typeof t.urgency === 'number' ? `<dt>Urgency</dt><dd>${t.urgency} / 100</dd>` : '';
+    const model = t.model ? `<dt>AI model</dt><dd><code>${escapeHtml(t.model)}</code></dd>` : '';
+    const time = typeof t.ms === 'number' ? `<dt>Time taken</dt><dd>${formatMs(t.ms)}</dd>` : '';
+    const decider = t.by === 'ai' ? 'the AI' : t.by === 'rules' ? 'the keyword rules' : 'triage';
     body = `
-      ${t.state === 'needs_review' ? '<div class="alert alert-info">No team yet: the rules could not decide. Choose one below.</div>' : ''}
+      ${t.state === 'needs_review' ? `<div class="alert alert-info">No team yet: ${decider} could not decide for sure. Choose one below.</div>` : ''}
+      ${t.fallbackReason ? `<p class="fallback"><span aria-hidden="true">⚠</span> <strong>Keyword rules used:</strong> ${escapeHtml(t.fallbackReason.replace(/, used keyword rules$/, ''))}.</p>` : ''}
       <dl class="triage-grid">
         <dt>Severity</dt><dd>${severityChip(t.severity) || '—'}</dd>
         <dt>Category</dt><dd>${t.category ? escapeHtml(CATEGORY_LABELS[t.category]) : '—'}</dd>
         <dt>Team</dt><dd>${t.team ? escapeHtml(TEAM_LABELS[t.team]) : '—'}</dd>
-        <dt>Decided by</dt><dd>${escapeHtml(TRIAGED_BY_LABELS[t.by] || '—')}</dd>
-        ${confidence}
+        <dt>Decided by</dt><dd>${t.by === 'ai' ? '<span aria-hidden="true">✦</span> ' : ''}${escapeHtml(TRIAGED_BY_LABELS[t.by] || '—')}</dd>
+        ${confidence}${urgency}${model}${time}
       </dl>
-      ${t.reason ? `<p class="triage-reason"><strong>Why:</strong> ${escapeHtml(t.reason)}</p>` : ''}`;
+      ${t.reason ? `<p class="triage-reason"><strong>Why:</strong> ${escapeHtml(t.reason)}</p>` : ''}
+      ${t.whyFirst ? `<p class="triage-reason"><strong>For the priority board:</strong> ${escapeHtml(t.whyFirst)}</p>` : ''}
+      ${t.photoNote ? `<p class="triage-reason"><strong>AI saw in the photo:</strong> ${escapeHtml(t.photoNote)}</p>` : ''}
+      ${aiVsRules(t)}
+      ${stepsList(t)}
+      ${t.aiRaw ? `
+        <details class="triage-more">
+          <summary>What the AI returned</summary>
+          <pre class="raw-json"><code>${escapeHtml(prettyJson(t.aiRaw))}</code></pre>
+        </details>` : ''}`;
   }
   return `
     <section class="card triage-panel" aria-labelledby="triage-heading">
@@ -394,7 +493,7 @@ function renderMaintenance(reports, filter, user, team) {
     : emptyState(
         filter === 'resolved' ? 'Nothing resolved yet' : filter === 'review' ? 'Nothing to review' : 'No reports here',
         filter === 'open' ? 'All caught up. New reports will appear here once they are triaged.'
-          : filter === 'review' ? 'Reports the rules cannot place will wait here for you.'
+          : filter === 'review' ? 'Reports the AI or the rules cannot place will wait here for you.'
           : 'Reports will appear here once they match this filter.'
       );
 

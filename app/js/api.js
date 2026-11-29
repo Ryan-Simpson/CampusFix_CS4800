@@ -38,4 +38,6 @@ const api = {
   createReport: (values, photo) => request('POST', '/api/reports', { ...values, photo }),
   updateReport: (id, status, note) => request('PATCH', reportUrl(id), { status, note }),
   changeTriage: (id, values) => request('PATCH', `${reportUrl(id)}/triage`, values),
+  aiStatus: () => request('GET', '/api/ai/status'),
+  setAi: enabled => request('POST', '/api/ai/toggle', { enabled }),
 };

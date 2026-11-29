@@ -193,6 +193,29 @@ main { max-width: 960px; margin: 0 auto; padding: 1rem; outline: none; }
 .triage-change .form { margin-top: 0.75rem; }
 .triage-fields { display: grid; gap: 0.75rem; }
 
+/* AI details: fallback note, AI vs rules table, steps, raw answer. */
+.fallback { margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-radius: 8px; background: #fff7e6; border: 1px solid #f0d199; color: #6b4200; }
+.compare { width: 100%; margin-top: 1rem; border-collapse: collapse; font-size: 0.9rem; }
+.compare caption { text-align: left; font-weight: 600; margin-bottom: 0.35rem; }
+.compare th, .compare td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--border); }
+.compare thead th { color: var(--muted); font-size: 0.8rem; }
+.triage-more { margin-top: 0.75rem; }
+.triage-more summary { cursor: pointer; font-weight: 600; color: var(--primary); }
+.triage-steps { margin: 0.5rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.4rem; overflow-wrap: anywhere; }
+.raw-json { margin: 0.5rem 0 0; padding: 0.75rem; background: #f0f2f5; border-radius: 8px; overflow-x: auto; font-size: 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Header badge: colour plus an icon plus words. */
+.ai-badge {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid;
+  font: inherit; font-size: 0.8rem; font-weight: 600; white-space: nowrap;
+}
+.ai-on { background: #e7f5ec; color: #0f5a2f; border-color: #8fd1aa; }
+.ai-off { background: #eef2f6; color: #334155; border-color: #c3ccd7; }
+button.ai-badge { cursor: pointer; }
+button.ai-badge:hover { filter: brightness(0.95); }
+button.ai-badge:disabled { opacity: 0.6; cursor: wait; }
+
 .team-filter { min-width: 12rem; }
 .tab-alert:not([aria-current="page"]) { border-color: #b892e8; color: #5b2e91; }
 
