@@ -1,0 +1,254 @@
+[
+  {
+    "building": "Building 1: Building One",
+    "room": "3rd floor restroom",
+    "description": "The paper towel dispenser in the restroom is empty.",
+    "expected_category": "custodial",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 5: College of Letters, Arts and Social Sciences",
+    "room": "Main hallway",
+    "description": "One of the ceiling lights in the hallway is burned out. The rest work fine.",
+    "expected_category": "electrical",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 8: College of Science",
+    "room": "Break room",
+    "description": "The faucet in the break room drips slowly after you turn it off.",
+    "expected_category": "plumbing",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 6: College of Education and Integrative Studies",
+    "room": "Room 6-210",
+    "description": "The classroom gets a little warm in the afternoons.",
+    "expected_category": "hvac",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 7: College of Environmental Design",
+    "room": "Stairwell B",
+    "description": "There's a small crack in the paint on the wall by the stairs.",
+    "expected_category": "structural",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 15: Library",
+    "room": "Lobby entrance",
+    "description": "The recycling bin by the lobby entrance is full.",
+    "expected_category": "custodial",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 4: Biotechnology Building",
+    "room": "Lab kitchen",
+    "description": "A cabinet door in the lab kitchen is hanging off one hinge.",
+    "expected_category": "structural",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 9: College of Engineering",
+    "room": "1st floor men's restroom",
+    "description": "The hand dryer works but it is extremely loud.",
+    "expected_category": "electrical",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 15: Library",
+    "room": "Reading room",
+    "description": "Coffee was spilled on the carpet in the reading room. It's mostly dry now but there's a stain.",
+    "expected_category": "custodial",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 3: Science Laboratory",
+    "room": "Room 3-101",
+    "description": "The thermostat display is blank, but the room temperature seems normal.",
+    "expected_category": "hvac",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 6: College of Education and Integrative Studies",
+    "room": "Room 101",
+    "description": "The cover on the fire alarm pull station is cracked and hanging loose.",
+    "expected_category": "safety",
+    "expected_severity": "urgent"
+  },
+  {
+    "building": "Building 1: Building One",
+    "room": "Stairwell A",
+    "description": "The emergency light in the stairwell didn't come on when we pressed the test button.",
+    "expected_category": "safety",
+    "expected_severity": "urgent"
+  },
+  {
+    "building": "Building 15: Library",
+    "room": "Back lawn",
+    "description": "A small tree branch fell on the lawn. It isn't blocking the path and nobody was near it.",
+    "expected_category": "structural",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 3: Science Laboratory",
+    "room": "Room 3-210",
+    "description": "The projector picture is dim and a bit yellow.",
+    "expected_category": "electrical",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 4: Biotechnology Building",
+    "room": "Conference room 4-200",
+    "description": "The motion-sensor lights keep switching off during long meetings.",
+    "expected_category": "electrical",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 7: College of Environmental Design",
+    "room": "Outside west wall",
+    "description": "Someone sprayed graffiti on the outside wall by the bike racks.",
+    "expected_category": "custodial",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 9: College of Engineering",
+    "room": "Office 9-140",
+    "description": "The heater in my office hums loudly but it still heats the room.",
+    "expected_category": "hvac",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 5: College of Letters, Arts and Social Sciences",
+    "room": "Women's restroom, 1st floor",
+    "description": "One of the stall doors doesn't lock. The other stalls are fine.",
+    "expected_category": "structural",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 6: College of Education and Integrative Studies",
+    "room": "Faculty lounge",
+    "description": "The sink in the faculty lounge drains really slowly.",
+    "expected_category": "plumbing",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 8: College of Science",
+    "room": "Office 8-310",
+    "description": "The ceiling tile above my desk has a brown water stain, but it's dry and not dripping.",
+    "expected_category": "structural",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 15: Library",
+    "room": "Group study room 3",
+    "description": "The window in the study room is stuck shut and won't open.",
+    "expected_category": "structural",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 1: Building One",
+    "room": "2nd floor hallway",
+    "description": "The drinking fountain water is lukewarm, not cold.",
+    "expected_category": "plumbing",
+    "expected_severity": "routine"
+  },
+  {
+    "building": "Building 1: Building One",
+    "room": "2nd floor accessible restroom",
+    "description": "The only accessible restroom on this floor has a toilet that won't flush.",
+    "expected_category": "plumbing",
+    "expected_severity": "urgent"
+  },
+  {
+    "building": "Building 9: College of Engineering",
+    "room": "Lecture hall 9-100",
+    "description": "The heat is off in the whole lecture hall and it's about 50 degrees inside.",
+    "expected_category": "hvac",
+    "expected_severity": "urgent"
+  },
+  {
+    "building": "Building 5: College of Letters, Arts and Social Sciences",
+    "room": "North stairwell",
+    "description": "All the lights in the stairwell are out. It's completely dark in there at night.",
+    "expected_category": "electrical",
+    "expected_severity": "urgent"
+  },
+  {
+    "building": "Building 6: College of Education and Integrative Studies",
+    "room": "Main entrance",
+    "description": "The front door won't latch, so anyone can walk into the building after hours.",
+    "expected_category": "structural",
+    "expected_severity": "urgent"
+  },
+  {
+    "building": "Building 8: College of Science",
+    "room": "Room 8-220",
+    "description": "The pipe under the lab sink is leaking steadily and there's a puddle spreading on the floor.",
+    "expected_category": "plumbing",
+    "expected_severity": "urgent"
+  },
+  {
+    "building": "Building 7: College of Environmental Design",
+    "room": "Front walkway",
+    "description": "Broken glass from a smashed window is all over the walkway outside the entrance.",
+    "expected_category": "safety",
+    "expected_severity": "urgent"
+  },
+  {
+    "building": "Building 3: Science Laboratory",
+    "room": "Chemistry lab 3-150",
+    "description": "The fire extinguisher in the chemistry lab is missing from its bracket.",
+    "expected_category": "safety",
+    "expected_severity": "urgent"
+  },
+  {
+    "building": "Building 9: College of Engineering",
+    "room": "Computer lab 9-230",
+    "description": "The ventilation in the computer lab stopped and it's getting hot and stuffy with 30 students inside.",
+    "expected_category": "hvac",
+    "expected_severity": "urgent"
+  },
+  {
+    "building": "Building 6: College of Education and Integrative Studies",
+    "room": "Room 204",
+    "description": "Smoke is coming out of a vent in the ceiling.",
+    "expected_category": "safety",
+    "expected_severity": "emergency"
+  },
+  {
+    "building": "Building 1: Building One",
+    "room": "Copy room",
+    "description": "The outlet behind the printer sparked and now it smells like burning plastic.",
+    "expected_category": "electrical",
+    "expected_severity": "emergency"
+  },
+  {
+    "building": "Building 4: Biotechnology Building",
+    "room": "Lab 4-120",
+    "description": "There's a strong chemical smell in the lab and two people feel dizzy.",
+    "expected_category": "safety",
+    "expected_severity": "emergency"
+  },
+  {
+    "building": "Building 15: Library",
+    "room": "2nd floor computer area",
+    "description": "A pipe burst and water is pouring through the ceiling onto the computers.",
+    "expected_category": "plumbing",
+    "expected_severity": "emergency"
+  },
+  {
+    "building": "Building 5: College of Letters, Arts and Social Sciences",
+    "room": "1st floor hallway",
+    "description": "A section of the ceiling collapsed in the hallway and more of it is sagging.",
+    "expected_category": "structural",
+    "expected_severity": "emergency"
+  },
+  {
+    "building": "Building 7: College of Environmental Design",
+    "room": "Basement mechanical room",
+    "description": "Water is spreading across the basement floor toward the main electrical panel.",
+    "expected_category": "plumbing",
+    "expected_severity": "emergency"
+  }
+]

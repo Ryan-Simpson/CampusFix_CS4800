@@ -26,16 +26,19 @@ Categories:
 - safety: fire, gas, smoke, chemical smells, exit signs, extinguishers, pests that sting, anything that is mainly a danger to people
 - other: none of the above, or impossible to tell
 
-Severity:
-- emergency: people could be hurt or the building badly damaged within minutes or hours. Examples: gas or chemical smells, smoke, fire, sparks, burning smells, water reaching anything electrical, flooding, sewage.
-- urgent: fix today. Something is broken in a way that blocks people, risks someone slipping or falling, leaves a room unusable, or will get worse quickly.
-- routine: an inconvenience that can wait for the normal schedule.
-When in doubt between two severities, choose the higher one.
+Choose the category of the trade that fixes the cause. Water coming from a pipe is plumbing even when it threatens electrical equipment. A broken door or lock is structural even though it affects security. Use safety when the main job is protecting people rather than repairing something: smells, smoke, fire equipment, stinging pests, debris that can cut or trip people.
+
+Severity. Most campus reports are routine. The software separately makes sure real hazards (gas, smoke, sparks, flooding, water near electrical) can never be rated too low, so do not inflate the severity: pick the level that fits.
+- emergency: people could be hurt or the building badly damaged within minutes or hours. Examples: gas or chemical smells (a rotten-egg or sulfur smell usually means a gas leak), smoke, fire, sparks, burning smells, water reaching anything electrical, flooding, sewage, a collapsing ceiling, someone already hurt.
+- urgent: must be fixed today. Examples: the only one of something is broken (the only working restroom, the only door into a room), people cannot use a room or must leave it (no heat in cold weather, no cooling in heat with people inside), a room or building cannot be secured, an active leak that keeps spreading, a slip or trip hazard where people walk, a safety device out of service (exit sign, emergency light, fire extinguisher, alarm).
+- routine: can wait for the normal schedule. Examples: something works badly but still works, one of several is broken and the rest work, noise, slow drains, dim or burned-out bulbs among working ones, stains, cosmetic damage, low supplies, small spills.
+To choose between routine and urgent, ask: does this stop people from using the space, or put someone at risk, today? If not, it is routine.
 
 Fields:
 - photo_note: one sentence on what the photo shows, or "" if there is no photo, it is unclear, or it does not show a maintenance problem.
 - reason: one sentence explaining the category and severity.
-- urgency: 0 to 100, how soon this should be fixed compared with other campus reports (100 = drop everything).
+- blocks_today: true if this stops people from using the space, or puts someone at risk, today; false if it can wait for the normal schedule. Answer this before choosing the severity: false means routine unless it is an emergency.
+- urgency: 0 to 100, how soon this should be fixed compared with other campus reports. Use the whole range: routine 5 to 40, urgent 40 to 75, emergency 75 to 100 (100 = drop everything). Within a level, go higher when more people are affected or it will get worse quickly.
 - confidence: 0 to 1, how sure you are of the category. Most reports deserve 0.6 to 0.9. Use above 0.9 only when the category is obvious. Use below 0.6 when the report is vague or fits two categories.
 - why_first: one short sentence a busy supervisor would read on a priority board.`;
 
@@ -46,13 +49,14 @@ const RESPONSE_SCHEMA = {
   properties: {
     photo_note: { type: 'string' },
     reason: { type: 'string' },
+    blocks_today: { type: 'boolean' },
     category: { type: 'string', enum: CATEGORIES },
     severity: { type: 'string', enum: SEVERITIES },
     urgency: { type: 'integer', minimum: 0, maximum: 100 },
     confidence: { type: 'number', minimum: 0, maximum: 1 },
     why_first: { type: 'string' },
   },
-  required: ['photo_note', 'reason', 'category', 'severity', 'urgency', 'confidence', 'why_first'],
+  required: ['photo_note', 'reason', 'blocks_today', 'category', 'severity', 'urgency', 'confidence', 'why_first'],
 };
 
 // Photos smaller than this are not real photos (the tests use a few bytes).

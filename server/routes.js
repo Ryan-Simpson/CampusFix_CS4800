@@ -11,6 +11,8 @@
 //   GET   /api/reports/:id/photo    the JPEG
 //   PATCH /api/reports/:id          staff only: { status, note }
 //   PATCH /api/reports/:id/triage   dispatchers and managers: { category, severity, team, reason }
+//   GET   /api/events               live updates (Server-Sent Events): "something changed"
+//   GET   /api/briefing             dispatchers and managers: the AI briefing for the Fix First board
 //   GET   /api/ai/status            staff: { enabled, reachable, model, url_set, problem }
 //   POST  /api/ai/toggle            managers: { enabled } (true/false; leave out to flip it)
 //
@@ -28,6 +30,9 @@ const {
   validateReport, validateUpdate, validateTriage,
 } = require('../app/js/shared');
 
+const { createEvents } = require('./events');
+const { createBriefing } = require('./triage/briefing');
+
 const text = value => (typeof value === 'string' ? value.trim() : '');
 
 const REPORT_COLUMNS = `id, reporter_id, building, room, description, status, created_at, updated_at,
@@ -42,13 +47,15 @@ const parseJson = (value, fallback) => {
 const HISTORY_COLUMNS = `h.report_id, h.kind, h.status, h.note, h.detail, h.actor, h.at, u.display_name, u.role`;
 
 // ai: { client, settings } for the AI status badge and on/off switch.
-function apiRouter(db, triage, ai) {
+// events: live updates (events.js).
+function apiRouter(db, triage, ai, events = createEvents()) {
   const router = express.Router();
 
   const q = {
     userByName: db.prepare('SELECT * FROM users WHERE username = ?'),
     report: db.prepare(`SELECT ${REPORT_COLUMNS} FROM reports WHERE id = ?`),
     allReports: db.prepare(`SELECT ${REPORT_COLUMNS} FROM reports ORDER BY created_at`),
+    openReports: db.prepare(`SELECT ${REPORT_COLUMNS} FROM reports WHERE status != 'Resolved' ORDER BY created_at`),
     teamReports: db.prepare(`SELECT ${REPORT_COLUMNS} FROM reports WHERE team = ? ORDER BY created_at`),
     reportsBy: db.prepare(`SELECT ${REPORT_COLUMNS} FROM reports WHERE reporter_id = ? ORDER BY created_at`),
     photo: db.prepare('SELECT reporter_id, photo FROM reports WHERE id = ?'),
@@ -152,6 +159,16 @@ function apiRouter(db, triage, ai) {
     }
   }
 
+  // The AI briefing for the Fix First board, rewritten after triage changes.
+  const BRIEFING_VIEWER = { role: 'manager' };
+  const briefing = createBriefing({
+    loadReports: () => q.openReports.all().map(row => toJson(row, [], BRIEFING_VIEWER)),
+    client: ai.client, isEnabled: ai.settings.isEnabled, triage, events,
+  });
+  events.on(type => {
+    if (['triage-done', 'triage-change', 'status', 'ai'].includes(type)) briefing.schedule();
+  });
+
   // A hash to check against when the username does not exist, so a wrong
   // username takes as long to reject as a wrong password.
   const dummyHash = hashPassword('not-a-real-password');
@@ -210,6 +227,7 @@ function apiRouter(db, triage, ai) {
       return newId;
     });
     res.status(201).json({ report: reportWithHistory(id, req.user) });
+    events.changed('report');
     triage.enqueue(id); // runs after this response is sent
   });
 
@@ -242,6 +260,7 @@ function apiRouter(db, triage, ai) {
       q.updateStatus.run(status, now, row.id);
       q.insertHistory.run(row.id, 'status', status, note, '', req.user.id, now);
     });
+    events.changed('status');
     res.json({ report: reportWithHistory(row.id, req.user) });
   });
 
@@ -273,6 +292,7 @@ function apiRouter(db, triage, ai) {
         q.updateTriage.run(values.category, values.severity, values.team, values.reason, now, now, row.id);
         q.insertHistory.run(row.id, 'triage', row.status, note, detail, req.user.id, now);
       });
+      events.changed('triage-change');
       res.json({ report: reportWithHistory(row.id, req.user) });
     });
 
@@ -298,6 +318,7 @@ function apiRouter(db, triage, ai) {
       try {
         const wanted = typeof req.body?.enabled === 'boolean' ? req.body.enabled : !ai.settings.isEnabled();
         ai.settings.setEnabled(wanted);
+        events.changed('ai');
         if (wanted && ai.client.configured) {
           await ai.client.checkHealth({ fresh: true });
           ai.client.warmUp(); // in the background, in case the model was unloaded
@@ -307,6 +328,13 @@ function apiRouter(db, triage, ai) {
         next(error);
       }
     });
+
+  // ---------- Live updates and the AI briefing ----------
+
+  router.get('/events', requireUser, events.stream);
+
+  router.get('/briefing', requireRole(TRIAGE_ROLES, 'Only dispatchers and facilities managers see the briefing.'),
+    (req, res) => res.json({ briefing: briefing.get() }));
 
   return router;
 }

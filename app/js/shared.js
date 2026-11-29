@@ -142,6 +142,41 @@ function validateUpdate(report, status, note) {
   return errors;
 }
 
+// ---------- Fix First ranking ----------
+// Score = the AI's urgency (0-100) x 0.85 + time waiting (up to 15 points
+// after 10 hours). The severity sets a minimum urgency, so the safety floor
+// always wins: an Emergency never scores below 75 x 0.85. Reports triaged by
+// the keyword rules (no AI urgency) use a typical urgency for their severity.
+const SEVERITY_URGENCY = { routine: 25, urgent: 55, emergency: 85 };
+const SEVERITY_MIN_URGENCY = { routine: 0, urgent: 40, emergency: 75 };
+const URGENCY_WEIGHT = 0.85;
+const MAX_WAIT_POINTS = 15;
+const WAIT_POINTS_PER_HOUR = 1.5;
+
+function priorityOf(report, now = Date.now()) {
+  const t = report.triage || {};
+  const severity = SEVERITIES.includes(t.severity) ? t.severity : 'routine';
+  const fromAi = typeof t.urgency === 'number';
+  const urgency = Math.max(fromAi ? t.urgency : SEVERITY_URGENCY[severity], SEVERITY_MIN_URGENCY[severity]);
+  const hours = Math.max(0, (now - Date.parse(report.createdAt)) / 3600000);
+  const waitPoints = Math.min(MAX_WAIT_POINTS, hours * WAIT_POINTS_PER_HOUR);
+  const urgencyPoints = urgency * URGENCY_WEIGHT;
+  return {
+    score: Math.round(urgencyPoints + waitPoints),
+    urgency, fromAi, hours,
+    urgencyPoints: Math.round(urgencyPoints),
+    waitPoints: Math.round(waitPoints),
+  };
+}
+
+// Open, triaged reports, highest priority first (ties: oldest first).
+function rankReports(reports, now = Date.now()) {
+  return reports
+    .filter(r => r.status !== 'Resolved' && r.triage && ['done', 'needs_review'].includes(r.triage.state))
+    .map(r => ({ report: r, priority: priorityOf(r, now) }))
+    .sort((a, b) => b.priority.score - a.priority.score || a.report.createdAt.localeCompare(b.report.createdAt));
+}
+
 // A dispatcher's change to category, severity and team. The reason is kept
 // in the history so every override can be explained later.
 function validateTriage(values) {
@@ -162,6 +197,7 @@ if (typeof module === 'object') {
     BUILDING_LIST, STATUSES, LIMITS, ROLES, STAFF_ROLES, ROLE_LABELS, TRIAGE_ROLES,
     CATEGORIES, CATEGORY_LABELS, SEVERITIES, SEVERITY_LABELS, severityRank,
     TEAMS, TEAM_LABELS, CATEGORY_TEAM, TRIAGE_STATES, TRIAGED_BY_LABELS,
+    SEVERITY_URGENCY, SEVERITY_MIN_URGENCY, URGENCY_WEIGHT, MAX_WAIT_POINTS, priorityOf, rankReports,
     DEMO_PASSWORD, DEMO_ACCOUNTS, isStaff, canChangeTriage, isJpegDataUrl,
     validateReport, validateUpdate, validateTriage,
   };

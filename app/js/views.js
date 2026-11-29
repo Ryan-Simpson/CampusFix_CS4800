@@ -327,13 +327,15 @@ function aiVsRules(t) {
 }
 
 // What triage did, step by step, with how long each step took.
-function stepsList(t) {
+// reveal: triage just finished while this page was open, so show the steps
+// open and let them appear one after another (each with its real time).
+function stepsList(t, reveal = false) {
   if (!t.steps || !t.steps.length) return '';
-  const items = t.steps.map(s => `
-    <li><strong>${escapeHtml(s.label)}</strong> <span class="small muted">(${formatMs(Number(s.ms) || 0)})</span>
+  const items = t.steps.map((s, i) => `
+    <li style="--i:${i}"><strong>${escapeHtml(s.label)}</strong> <span class="small muted">(${formatMs(Number(s.ms) || 0)})</span>
       <br><span class="small">${escapeHtml(s.detail || '')}</span></li>`).join('');
   return `
-    <details class="triage-more">
+    <details class="triage-more${reveal ? ' reveal' : ''}"${reveal ? ' open' : ''}>
       <summary>Steps (${t.steps.length})${typeof t.ms === 'number' ? `, ${formatMs(t.ms)} in total` : ''}</summary>
       <ol class="triage-steps">${items}</ol>
     </details>`;
@@ -362,11 +364,18 @@ function aiBadge(status, user) {
 }
 
 // Staff see what was decided, by whom, and why.
-function triagePanel(report, user) {
+function triagePanel(report, user, reveal = false) {
   const t = report.triage;
   let body;
   if (isTriaging(report)) {
-    body = '<p class="triaging" aria-live="polite">Sorting this report… this page updates on its own.</p>';
+    body = `
+      <div class="ai-working" aria-live="polite">
+        <span class="ai-thinking" aria-hidden="true"><span></span><span></span><span></span></span>
+        <div>
+          <p><strong>✦ ${t.state === 'running' ? 'The AI is reading this report and its photo…' : 'Waiting for the AI…'}</strong></p>
+          <p class="small muted">This page updates by itself the moment it is done.</p>
+        </div>
+      </div>`;
   } else {
     const confidence = typeof t.confidence === 'number' ? `<dt>Confidence</dt><dd>${Math.round(t.confidence * 100)}%</dd>` : '';
     const urgency = typeof t.urgency === 'number' ? `<dt>Urgency</dt><dd>${t.urgency} / 100</dd>` : '';
@@ -387,7 +396,7 @@ function triagePanel(report, user) {
       ${t.whyFirst ? `<p class="triage-reason"><strong>For the priority board:</strong> ${escapeHtml(t.whyFirst)}</p>` : ''}
       ${t.photoNote ? `<p class="triage-reason"><strong>AI saw in the photo:</strong> ${escapeHtml(t.photoNote)}</p>` : ''}
       ${aiVsRules(t)}
-      ${stepsList(t)}
+      ${stepsList(t, reveal)}
       ${t.aiRaw ? `
         <details class="triage-more">
           <summary>What the AI returned</summary>
@@ -402,10 +411,10 @@ function triagePanel(report, user) {
     </section>`;
 }
 
-function renderDetail(report, user) {
+function renderDetail(report, user, reveal = false) {
   const staff = isStaff(user);
   const back = staff
-    ? '<a class="back-link" href="#/maintenance/open">← Maintenance queue</a>'
+    ? '<a class="back-link" href="#/fixfirst">← Fix First</a>'
     : '<a class="back-link" href="#/">← My reports</a>';
 
   // Show the most recent resolution note prominently once the job is done.
@@ -442,7 +451,7 @@ function renderDetail(report, user) {
       </dl>
     </div>
 
-    ${staff ? triagePanel(report, user) : ''}
+    ${staff ? triagePanel(report, user, reveal) : ''}
     ${staff ? updateForm(report) : ''}
 
     <section aria-labelledby="history-heading">
@@ -509,6 +518,130 @@ function renderMaintenance(reports, filter, user, team) {
     </div>
     <nav class="tabs" aria-label="Filter reports">${tabs}</nav>
     ${list}`;
+}
+
+// ---------- Fix First board (staff) ----------
+
+const shortBuilding = b => String(b || '').replace(/^Building\s+(\S+):\s*/, 'Bldg $1 · ');
+
+function waitedText(hours) {
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`;
+  if (hours < 48) return `${Math.round(hours)} h`;
+  return `${Math.round(hours / 24)} days`;
+}
+
+// One labelled bar: what share of the score comes from this part.
+function scoreBar(label, points, max, valueText, cls) {
+  const width = Math.max(2, Math.round((points / max) * 100));
+  return `
+    <div class="bar-row">
+      <span class="bar-label">${label}</span>
+      <span class="bar" aria-hidden="true"><span class="bar-fill ${cls}" style="width:${width}%"></span></span>
+      <span class="bar-value">${valueText}</span>
+    </div>`;
+}
+
+function aiWhy(report) {
+  const t = report.triage;
+  const text = t.whyFirst || t.reason;
+  if (!text) return '';
+  const who = t.by === 'ai' ? '<span class="ai-mark" aria-hidden="true">✦</span>' : '';
+  const label = t.by === 'ai' ? 'AI' : t.by === 'rules' ? 'Keyword rules' : 'Dispatcher';
+  return `<p class="why">${who}<span class="visually-hidden">${label}: </span>${escapeHtml(text)}</p>`;
+}
+
+function fixCard({ report, priority }, rank, isNew) {
+  const t = report.triage;
+  const review = t.state === 'needs_review';
+  const urgencySource = priority.fromAi ? '✦ AI urgency' : 'Urgency (rules)';
+  return `
+    <li class="fix-card${rank <= 3 ? ' top' : ''} sev-edge-${t.severity}${isNew ? ' is-new' : ''}" data-flip-id="${report.id}">
+      <a href="#/reports/${report.id}" class="fix-link" aria-label="Rank ${rank}: ${escapeHtml(report.description)}">
+        <span class="rank" aria-hidden="true">${rank}</span>
+        <div class="fix-body">
+          <div class="fix-top">
+            ${severityChip(t.severity)}
+            ${review ? '<span class="chip chip-review">Needs review</span>' : `<span class="small muted">${escapeHtml(TEAM_LABELS[t.team] || '')}</span>`}
+            <span class="score" title="Priority score out of 100">${priority.score}</span>
+          </div>
+          <p class="fix-title"><strong>${escapeHtml(shortBuilding(report.building))}</strong> · ${escapeHtml(report.room)}</p>
+          <p class="fix-desc${rank <= 3 ? '' : ' clamp1'}">${escapeHtml(report.description)}</p>
+          ${aiWhy(report)}
+          ${rank <= 3 ? `<div class="bars">
+            ${scoreBar(urgencySource, priority.urgencyPoints, 85, `${priority.urgency}`, priority.fromAi ? 'fill-ai' : 'fill-rules')}
+            ${scoreBar('Waiting', priority.waitPoints, MAX_WAIT_POINTS, waitedText(priority.hours), 'fill-wait')}
+          </div>` : ''}
+        </div>
+      </a>
+    </li>`;
+}
+
+// Reports the AI is reading right now, shown above the ranking.
+function incomingLane(reports) {
+  const incoming = reports.filter(r => r.status !== 'Resolved' && isTriaging(r));
+  if (!incoming.length) return '';
+  const items = incoming.map(r => `
+    <li data-flip-id="${r.id}">
+      <a class="incoming-card" href="#/reports/${r.id}">
+      <span class="ai-thinking" aria-hidden="true"><span></span><span></span><span></span></span>
+      <div>
+        <p class="small"><strong>✦ ${r.triage.state === 'running' ? 'AI is reading this report' : 'Waiting for the AI'}</strong>
+          · ${escapeHtml(shortBuilding(r.building))}</p>
+        <p class="muted clamp1">“${escapeHtml(r.description)}”</p>
+      </div>
+      </a>
+    </li>`).join('');
+  return `<section aria-label="Being triaged now"><ul class="incoming" aria-live="polite">${items}</ul></section>`;
+}
+
+function briefingBox(briefing) {
+  if (!briefing) return '';
+  const ai = briefing.by === 'ai';
+  const meta = ai
+    ? `<span aria-hidden="true">✦</span> AI briefing · <code>${escapeHtml(briefing.model || '')}</code> · ${timeAgo(briefing.at)}`
+    : `Summary (keyword rules${briefing.why ? `: ${escapeHtml(briefing.why)}` : ''})`;
+  return `
+    <section class="briefing${ai ? ' briefing-ai' : ''}" aria-labelledby="briefing-heading">
+      <h2 id="briefing-heading" class="briefing-meta">${meta}${briefing.generating ? ' <span class="small muted">· updating…</span>' : ''}</h2>
+      <p class="briefing-text" aria-live="polite">${escapeHtml(briefing.text)}</p>
+    </section>`;
+}
+
+// newIds: reports that were not on the board last time (highlighted).
+function renderFixFirst(reports, briefing, user, newIds = new Set()) {
+  const ranked = rankReports(reports);
+  const teamBoard = user.role === 'technician' && user.team;
+  const title = teamBoard ? `Fix First · ${TEAM_LABELS[user.team]}` : 'Fix First';
+  const top = ranked.slice(0, 3);
+  const rest = ranked.slice(3);
+  const emergencies = ranked.filter(e => e.report.triage.severity === 'emergency').length;
+
+  const board = ranked.length
+    ? `<ol class="podium">${top.map((e, i) => fixCard(e, i + 1, newIds.has(e.report.id))).join('')}</ol>
+       ${rest.length ? `<h2 class="list-heading">Then</h2>
+       <ol class="ranked" start="4">${rest.map((e, i) => fixCard(e, i + 4, newIds.has(e.report.id))).join('')}</ol>` : ''}`
+    : emptyState('Nothing to fix', 'No open reports right now. New ones appear here as soon as the AI has triaged them.');
+
+  return `
+    <div class="page-head">
+      <div>
+        <h1>${escapeHtml(title)}</h1>
+        <p class="muted">${ranked.length} open report${ranked.length === 1 ? '' : 's'}${emergencies ? `, <strong class="text-emergency">${emergencies} emergenc${emergencies === 1 ? 'y' : 'ies'}</strong>` : ''}. Ranked by the AI's urgency and how long each has waited.</p>
+      </div>
+      <a class="button" href="#/maintenance/open">Full queue</a>
+    </div>
+    ${teamBoard ? '' : briefingBox(briefing)}
+    ${incomingLane(reports)}
+    ${board}
+    <details class="how-ranked">
+      <summary>How the ranking works</summary>
+      <ul>
+        <li><strong>The AI reads every report</strong> (text and photo) and gives it an urgency from 0 to 100, plus a one-line reason. That is most of the score (up to 85 points).</li>
+        <li><strong>Waiting time</strong> adds up to 15 points, so nothing waits forever.</li>
+        <li><strong>Safety rules can only push a report up:</strong> words like gas, smoke, sparks or flooding make it an Emergency with an urgency of at least 75, whatever the AI said.</li>
+        <li>If the AI is off or unreachable, the keyword rules triage instead and the board says so. Dispatchers can change any decision.</li>
+      </ul>
+    </details>`;
 }
 
 function renderNotFound(homeHash) {

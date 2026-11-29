@@ -4,6 +4,7 @@
 //   #/                     reporter's list of their reports
 //   #/new                  new report form
 //   #/reports/CF-1001      report detail (plus update form for staff)
+//   #/fixfirst             Fix First board: open reports ranked by the AI (staff home)
 //   #/maintenance/open     maintenance queue (filters: open, review, resolved, all)
 //   #/maintenance/open/plumbing   ...for one team (dispatchers and managers)
 //
@@ -20,11 +21,13 @@ let renderTicket = 0;      // ignores slow responses for pages already left
 let shownSignature = '';   // what the current page shows, to skip no-op refreshes
 let shownTriaging = false; // the current page shows a report still being triaged
 let lastRender = 0;
+let boardIds = null;       // reports on the Fix First board last time (to highlight new ones)
+let lastDetail = null;     // { id, triaging } of the report page last shown (for the step reveal)
 
 const viewEl = document.getElementById('view');
 
 function homeHash() {
-  return isStaff(currentUser) ? '#/maintenance/open' : '#/';
+  return isStaff(currentUser) ? '#/fixfirst' : '#/';
 }
 
 // Go to a page and optionally show a one-time confirmation message there.
@@ -43,7 +46,7 @@ function currentRoute() {
 // { redirect } to send the user somewhere else.
 async function loadPage(page, param, extra) {
   if (page === '') {
-    if (isStaff(currentUser)) return { redirect: '#/maintenance/open' };
+    if (isStaff(currentUser)) return { redirect: homeHash() };
     const { reports } = await api.listReports();
     return { html: renderReporterHome(reports), signature: signatureOf(reports), triaging: reports.some(isTriaging) };
   }
@@ -53,8 +56,11 @@ async function loadPage(page, param, extra) {
   if (page === 'reports') {
     try {
       const { report } = await api.getReport(param);
+      // Triage finished while this page was open: play the steps in.
+      const reveal = Boolean(lastDetail && lastDetail.id === report.id && lastDetail.triaging && !isTriaging(report));
+      lastDetail = { id: report.id, triaging: isTriaging(report) };
       return {
-        html: renderDetail(report, currentUser),
+        html: renderDetail(report, currentUser, reveal),
         setup: isStaff(currentUser) ? () => {
           setUpUpdateForm(report);
           if (document.getElementById('triage-form')) setUpTriageForm(report);
@@ -66,6 +72,22 @@ async function loadPage(page, param, extra) {
       if (error.status === 404) return { html: renderNotFound(homeHash()) };
       throw error;
     }
+  }
+  if (page === 'fixfirst') {
+    if (!isStaff(currentUser)) return { html: renderStaffOnly() };
+    const [{ reports }, briefingResult] = await Promise.all([
+      api.listReports(),
+      canChangeTriage(currentUser) ? api.briefing().catch(() => null) : Promise.resolve(null),
+    ]);
+    const briefing = briefingResult && briefingResult.briefing;
+    const ids = rankReports(reports).map(e => e.report.id);
+    const newIds = new Set(boardIds ? ids.filter(id => !boardIds.has(id)) : []);
+    return {
+      html: renderFixFirst(reports, briefing, currentUser, newIds),
+      onShow: () => { boardIds = new Set(ids); },
+      signature: 'fix' + signatureOf(reports) + (briefing ? briefing.at + briefing.text + briefing.generating : ''),
+      triaging: reports.some(isTriaging),
+    };
   }
   if (page === 'maintenance') {
     if (!isStaff(currentUser)) return { html: renderStaffOnly() };
@@ -109,6 +131,7 @@ async function render({ quiet = false } = {}) {
     viewEl.removeAttribute('aria-busy');
     if (error.status === 401) {
       currentUser = null;
+      stopLiveUpdates();
       flashMessage = 'Your session ended. Sign in again to continue.';
       return render();
     }
@@ -129,16 +152,47 @@ async function render({ quiet = false } = {}) {
   shownTriaging = Boolean(result.triaging);
   if (quiet && result.signature === shownSignature) return;
 
+  const before = quiet ? flipPositions() : null;
   viewEl.innerHTML = result.html;
+  if (before) flipAnimate(before);
   if (result.setup) result.setup();
+  if (result.onShow) result.onShow();
   shownSignature = result.signature || '';
   showFlash();
+}
+
+// ---------- Cards sliding into their new place ----------
+// "FLIP": note where each card was, swap in the new page, then animate each
+// card from its old position to its new one. Off for reduced-motion users.
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function flipPositions() {
+  const map = new Map();
+  if (reduceMotion.matches) return map;
+  viewEl.querySelectorAll('[data-flip-id]').forEach(el => map.set(el.dataset.flipId, el.getBoundingClientRect()));
+  return map;
+}
+
+function flipAnimate(before) {
+  if (!before.size) return;
+  viewEl.querySelectorAll('[data-flip-id]').forEach(el => {
+    const old = before.get(el.dataset.flipId);
+    if (!old) return;
+    const now = el.getBoundingClientRect();
+    const dx = old.left - now.left;
+    const dy = old.top - now.top;
+    if (!dx && !dy) return;
+    el.animate(
+      [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+      { duration: 650, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+    );
+  });
 }
 
 function renderHeader(page) {
   let links = [];
   if (isStaff(currentUser)) {
-    links = [['#/maintenance/open', 'Queue', page === 'maintenance']];
+    links = [['#/fixfirst', 'Fix First', page === 'fixfirst'], ['#/maintenance/open', 'Queue', page === 'maintenance']];
   } else if (currentUser) {
     links = [['#/', 'My reports', page === ''], ['#/new', 'Report an issue', page === 'new']];
   }
@@ -208,6 +262,8 @@ async function handleSignOut() {
   }
   currentUser = null;
   pendingPhoto = null;
+  boardIds = null;
+  stopLiveUpdates();
   navigate('#/', 'You signed out.');
 }
 
@@ -222,9 +278,10 @@ function setUpLogin() {
     try {
       const { user } = await api.login(username, password);
       currentUser = user;
+      startLiveUpdates();
       // Signed in from a page they were not allowed to see: go home instead.
       const { page } = currentRoute();
-      const target = page === 'maintenance' && !isStaff(user) ? homeHash() : location.hash || homeHash();
+      const target = ['maintenance', 'fixfirst'].includes(page) && !isStaff(user) ? homeHash() : location.hash || homeHash();
       navigate(target, `Signed in as ${user.displayName} (${user.roleLabel}).`);
     } catch (error) {
       alertBox.textContent = error.message;
@@ -471,6 +528,29 @@ function refreshQuietly() {
   }
 }
 
+// ---------- Live updates ----------
+// The server says "something changed" the moment a report arrives or the AI
+// finishes; the page then refreshes quietly. The timer below is the backup.
+let liveSource = null;
+let liveTimer = null;
+
+function startLiveUpdates() {
+  if (liveSource || !currentUser || typeof EventSource === 'undefined') return;
+  liveSource = new EventSource('/api/events');
+  liveSource.onmessage = event => {
+    let type = '';
+    try { type = JSON.parse(event.data).type; } catch { /* ignore */ }
+    if (type === 'ai') { aiStatusShown = ''; updateAiBadge(); }
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(refreshQuietly, 120); // several changes at once: one refresh
+  };
+}
+
+function stopLiveUpdates() {
+  if (liveSource) liveSource.close();
+  liveSource = null;
+}
+
 // Every 15 seconds, or every 2 while a report on screen is being triaged,
 // so "Triaging…" turns into a team without a reload.
 setInterval(() => {
@@ -488,6 +568,7 @@ window.addEventListener('hashchange', () => {
 api.me()
   .then(({ user }) => {
     currentUser = user;
+    startLiveUpdates();
     render();
   })
   .catch(error => {

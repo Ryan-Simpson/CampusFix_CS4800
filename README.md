@@ -32,6 +32,7 @@ Other commands:
 | `npm run dev` | Starts the server and restarts it when server files change |
 | `npm run reset-db` | Deletes all reports and recreates the demo accounts (stop the server first) |
 | `npm run demo-reset` | Deletes all reports, loads about 25 demo reports, and has the AI triage them all fresh (stop the server first). Prints how many the AI and the rules each got right. See `server/demo/LIVE_DEMO.md` for the reports to type live on stage. |
+| `npm run ai-score` | Scores the AI against the labelled reports in `server/demo/calibration.json` (needs `OLLAMA_URL`). Use this when changing the AI prompt; never tune against `server/demo/reports.json`, which is the test set. |
 
 ### How a report gets to a team
 
@@ -44,6 +45,16 @@ After a report is saved, CampusFix triages it in the background: it picks a cate
 - Staff can open a report to see the AI's reasoning, each step it took with timings, and its raw answer.
 - Dispatchers and managers can change any triage decision. They must give a reason, which is kept in the report's history.
 - Reporters see only which team has their report, not the reasoning.
+
+### The Fix First board
+
+Staff land on **Fix First** (`#/fixfirst`): every open report, ranked by what to fix first.
+
+- **Score** = the AI's urgency (0 to 100) × 0.85, plus up to 15 points for time waiting (1.5 per hour). Emergencies never score below an urgency of 75, so the safety rules always win. Reports triaged by the keyword rules use a typical urgency for their severity. The formula is `priorityOf` in `app/js/shared.js`.
+- The top three are large cards with bars showing how much of the score came from the AI and how much from waiting. A **How the ranking works** box at the bottom explains it in plain words.
+- **Live updates:** the server tells open pages the moment a report arrives or the AI finishes (`GET /api/events`), so a new report appears as "✦ AI is reading…" and then slides into its place.
+- **AI briefing** (dispatchers and managers): two sentences from the AI on what to handle first, rewritten a few seconds after the ranking changes (`server/triage/briefing.js`). With the AI off, a plain summary is shown instead and says so.
+- On a report's page, staff watch the AI work and then see its steps appear one by one.
 
 ### Turning the AI on
 

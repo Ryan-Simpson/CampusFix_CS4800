@@ -68,7 +68,8 @@ function historyText(decision) {
   return { note, detail };
 }
 
-function createTriageQueue(db, { classify = classifyByRules, log = console } = {}) {
+// onChange(type): told when a report starts and finishes triage (for live updates).
+function createTriageQueue(db, { classify = classifyByRules, log = console, onChange = () => {} } = {}) {
   const q = {
     unfinished: db.prepare(`SELECT id FROM reports WHERE triage_state IN ('pending', 'running')
                             ORDER BY created_at`),
@@ -111,6 +112,7 @@ function createTriageQueue(db, { classify = classifyByRules, log = console } = {
 
   async function triageOne(id) {
     if (!q.claim.run(id).changes) return; // already triaged, or changed by a dispatcher
+    onChange('triage-start');
     const report = q.report.get(id);
     const started = Date.now();
     let decision;
@@ -137,6 +139,7 @@ function createTriageQueue(db, { classify = classifyByRules, log = console } = {
       extras = { fallback_reason: `Triage failed (${error.message})` };
     }
     save(report, decision, extras, steps, Date.now() - started);
+    onChange('triage-done');
   }
 
   async function work() {
