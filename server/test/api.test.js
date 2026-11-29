@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { openDatabase } = require('../db');
 const { createApp } = require('../app');
-const { DEMO_PASSWORD } = require('../../app/js/shared');
+const { DEMO_PASSWORD, DEMO_ACCOUNTS } = require('../../app/js/shared');
+const broncoIdOf = username => DEMO_ACCOUNTS.find(a => a.username === username.toLowerCase()).broncoId;
 
 // The smallest thing that passes the JPEG check: the JPEG start bytes.
 const PHOTO = 'data:image/jpeg;base64,' + Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]).toString('base64');
@@ -43,7 +44,7 @@ async function call(method, path, { cookie, body } = {}) {
 }
 
 async function signIn(username, password = DEMO_PASSWORD) {
-  const res = await call('POST', '/api/login', { body: { username, password } });
+  const res = await call('POST', '/api/login', { body: { username, password, broncoId: broncoIdOf(username) } });
   assert.equal(res.status, 200, `sign in as ${username}`);
   return res.headers.getSetCookie()[0].split(';')[0];
 }
@@ -70,14 +71,58 @@ test('signed-out requests are refused (401)', async () => {
 
 test('sign-in rejects a wrong password or unknown user', async () => {
   for (const body of [
-    { username: 'alex', password: 'wrong' },
-    { username: 'nobody', password: DEMO_PASSWORD },
+    { username: 'alex', password: 'wrong', broncoId: '000000101' },
+    { username: 'nobody', password: DEMO_PASSWORD, broncoId: '000000101' },
     {},
   ]) {
     const res = await call('POST', '/api/login', { body });
     assert.equal(res.status, 401);
     assert.equal(res.headers.getSetCookie().length, 0);
   }
+});
+
+test('every demo account has its own obviously fake 9-digit Bronco ID', () => {
+  const ids = DEMO_ACCOUNTS.map(a => a.broncoId);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const id of ids) assert.match(id, /^000000\d{3}$/);
+});
+
+test('sign-in needs the Bronco ID that belongs to the account', async () => {
+  const ok = await call('POST', '/api/login',
+    { body: { username: 'alex', password: DEMO_PASSWORD, broncoId: '000000101' } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.data.user.username, 'alex');
+  assert.equal(ok.data.user.broncoId, undefined, 'the ID is not sent back');
+
+  const refused = [
+    { username: 'alex', password: DEMO_PASSWORD },                          // missing
+    { username: 'alex', password: DEMO_PASSWORD, broncoId: '' },            // empty
+    { username: 'alex', password: DEMO_PASSWORD, broncoId: '000000102' },   // Jordan's ID
+    { username: 'alex', password: DEMO_PASSWORD, broncoId: '000000999' },   // nobody's ID
+    { username: 'alex', password: DEMO_PASSWORD, broncoId: '00000010' },    // 8 digits
+    { username: 'alex', password: DEMO_PASSWORD, broncoId: '0000001010' },  // 10 digits
+    { username: 'alex', password: DEMO_PASSWORD, broncoId: '00000010a' },   // not digits
+    { username: 'alex', password: DEMO_PASSWORD, broncoId: 101 },           // a number, not text
+  ];
+  for (const body of refused) {
+    const res = await call('POST', '/api/login', { body });
+    assert.equal(res.status, 401, JSON.stringify(body));
+    assert.equal(res.headers.getSetCookie().length, 0);
+  }
+});
+
+test('a wrong Bronco ID, password or username gets the same message', async () => {
+  const messages = new Set();
+  for (const body of [
+    { username: 'alex', password: DEMO_PASSWORD, broncoId: '000000102' },  // wrong ID
+    { username: 'alex', password: 'wrong', broncoId: '000000101' },        // wrong password
+    { username: 'nobody', password: DEMO_PASSWORD, broncoId: '000000101' }, // wrong username
+    { username: 'alex', password: DEMO_PASSWORD, broncoId: 'abc' },        // badly formatted ID
+  ]) {
+    messages.add((await call('POST', '/api/login', { body })).data.error);
+  }
+  assert.deepEqual([...messages], ['Wrong username, password or Bronco ID.']);
+  assert.doesNotMatch([...messages][0], /\b(is|was) (wrong|incorrect)\b/);
 });
 
 test('sign-in returns the user without the password hash', async () => {
@@ -90,7 +135,7 @@ test('sign-in returns the user without the password hash', async () => {
 });
 
 test('the session cookie is HttpOnly and SameSite', async () => {
-  const res = await call('POST', '/api/login', { body: { username: 'alex', password: DEMO_PASSWORD } });
+  const res = await call('POST', '/api/login', { body: { username: 'alex', password: DEMO_PASSWORD, broncoId: '000000101' } });
   const cookie = res.headers.getSetCookie()[0];
   assert.match(cookie, /HttpOnly/);
   assert.match(cookie, /SameSite=Lax/);
@@ -205,7 +250,9 @@ test('malformed JSON gets a 400, unknown API paths a 404', async () => {
 test('the browser app is served', async () => {
   const res = await fetch(`${base}/`);
   assert.equal(res.status, 200);
-  assert.match(await res.text(), /<title>CampusFix<\/title>/);
+  const page = await res.text();
+  assert.match(page, /<title>CampusFix · Cal Poly Pomona<\/title>/);
+  assert.match(page, /Not an official Cal Poly Pomona service/);
 });
 
 // ---------- Triage (step 2a: keyword rules, routing, queues, override) ----------

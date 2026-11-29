@@ -3,7 +3,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
-const { priorityOf, rankReports, DEMO_PASSWORD } = require('../../app/js/shared');
+const { priorityOf, rankReports, DEMO_PASSWORD, DEMO_ACCOUNTS } = require('../../app/js/shared');
+const broncoIdOf = username => DEMO_ACCOUNTS.find(a => a.username === username).broncoId;
 const { createBriefing, templateBriefing } = require('../triage/briefing');
 const { createEvents } = require('../events');
 const { openDatabase } = require('../db');
@@ -104,7 +105,7 @@ async function startApp() {
   const signIn = async username => {
     const res = await fetch(`${base}/api/login`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username, password: DEMO_PASSWORD }),
+      body: JSON.stringify({ username, password: DEMO_PASSWORD, broncoId: broncoIdOf(username) }),
     });
     return res.headers.getSetCookie()[0].split(';')[0];
   };

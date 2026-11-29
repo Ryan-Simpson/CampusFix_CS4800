@@ -31,7 +31,7 @@ const reportUrl = id => `/api/reports/${encodeURIComponent(id)}`;
 
 const api = {
   me: () => request('GET', '/api/me'),
-  login: (username, password) => request('POST', '/api/login', { username, password }),
+  login: (username, password, broncoId) => request('POST', '/api/login', { username, password, broncoId }),
   logout: () => request('POST', '/api/logout'),
   listReports: () => request('GET', '/api/reports'),
   getReport: id => request('GET', reportUrl(id)),

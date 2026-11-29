@@ -19,8 +19,10 @@ rules miss, and the keyword-rules backup.
    Do not sign out and in during the demo: the point is to watch the report
    land on the left while it is sent on the right.
 3. Have both descriptions below in a notepad, ready to paste, and both photos
-   saved somewhere easy to find. Type nothing on stage.
-4. Use **real photos** (an escalator, a hallway). With a placeholder, the AI
+   saved somewhere easy to find. Type nothing on stage. The photos are in
+   `server/demo/photos/`: `live-escalator.jpg` and `live-hallway.jpg`
+   (credits in `server/demo/photos/CREDITS.md`).
+4. Use these **real photos**, not a placeholder. With a placeholder, the AI
    says "the photo is a placeholder" on screen.
 5. Rehearse twice with a timer.
 
@@ -34,7 +36,7 @@ rules miss, and the keyword-rules backup.
 The escalator is broken and not moving.
 ```
 
-- Photo: a real photo of an escalator.
+- Photo: `server/demo/photos/live-escalator.jpg` (an escalator).
 - Expected: **Structural · Urgent**, lands in the middle of the board, not at
   the top. The keyword rules alone say Other · Routine (they do not know the
   word "escalator").
@@ -49,7 +51,7 @@ The escalator is broken and not moving.
 The whole hallway smells like rotten eggs.
 ```
 
-- Photo: a real photo of a hallway.
+- Photo: `server/demo/photos/live-hallway.jpg` (a school hallway).
 - Expected: **Safety · Emergency**, jumps to **#1**. The keyword rules alone
   say Custodial · Routine.
 
@@ -90,7 +92,7 @@ about 2 seconds to triage once the AI is warm.
 The whole hallway smells like rotten eggs.
 ```
 
-- Photo: any hallway photo.
+- Photo: `server/demo/photos/live-hallway.jpg`.
 - What to point out: the rules see "smell" and say Custodial · Routine. The AI
   says Safety · Emergency because a rotten-egg smell means a possible gas leak.
   Open the report and show the "AI said vs keyword rules said" table.
@@ -105,12 +107,15 @@ The whole hallway smells like rotten eggs.
 Not sure what this is, see the photo.
 ```
 
-- Photo: `server/demo/photos/live-photo-only.jpg` (**replace it** with a clear
-  photo of a real problem, such as exposed wires or a water stain on a ceiling).
+- Photo: `server/demo/photos/live-photo-only.jpg` (light switches hanging out
+  of the wall on exposed wires).
 - What to point out: the text says nothing useful, so the AI has to use the
-  photo. Show "AI saw in the photo". With the current grey placeholder, the AI
-  correctly says it cannot tell (confidence 70%), and the report goes to
-  **Needs review**: that is the "one escalates" case.
+  photo. Show "AI saw in the photo". With this photo the AI answered
+  Electrical · Urgent at 90% confidence ("exposed wiring and a damaged
+  electrical box"), so it routes straight to Electrical. (With the old grey
+  placeholder it said it could not tell and the report went to **Needs
+  review**. To show the "one escalates" case now, send this description with
+  a photo that shows nothing useful.)
 
 ## 3. Water on outlets (the safety floor)
 

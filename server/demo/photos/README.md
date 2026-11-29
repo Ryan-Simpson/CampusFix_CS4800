@@ -1,11 +1,14 @@
 # Demo photos
 
-**Every photo here is a grey placeholder. Replace them with real campus photos
-before the presentation.** Keep the same file names, use JPEG, and keep each
-under about 1 MB. Then run `npm run demo-reset` again.
+The photos are real, freely licensed photos that match each report in
+`../reports.json` (sources, authors and licences: [CREDITS.md](CREDITS.md)).
+**One is still a grey placeholder: `11-projector-screen.jpg`.** Take that one
+on campus.
 
-The placeholders show only a number, so the AI cannot read the answer off the
-image. The AI looks at these photos, so real photos make the demo better.
+To swap in your own photo, keep the same file name, use JPEG about 1024 px on
+the long side and under 300 KB, keep faces, names and logos out of the frame,
+update CREDITS.md, then run `npm run demo-reset` again. The AI looks at these
+photos, so they change its answers.
 
 | File | Should show |
 |---|---|
@@ -34,4 +37,6 @@ image. The AI looks at these photos, so real photos make the demo better.
 | 23-sliding-door.jpg | Automatic sliding doors stuck open |
 | 24-radiator.jpg | An office radiator |
 | 25-wasp-nest.jpg | A wasp nest above a door |
-| live-photo-only.jpg | For live demo report 2 (see `../LIVE_DEMO.md`): a clear photo of a real problem, such as exposed wires |
+| live-escalator.jpg | Stage report A (see `../LIVE_DEMO.md`): an escalator |
+| live-hallway.jpg | Stage report B: a school hallway |
+| live-photo-only.jpg | Extra live report 2: a clear problem (switches hanging on exposed wires) |

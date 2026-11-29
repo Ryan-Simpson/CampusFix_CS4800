@@ -272,11 +272,11 @@ function setUpLogin() {
   const alertBox = document.getElementById('login-alert');
   const submitButton = form.querySelector('[type="submit"]');
 
-  async function signIn(username, password) {
+  async function signIn(username, password, broncoId) {
     alertBox.hidden = true;
     submitButton.disabled = true;
     try {
-      const { user } = await api.login(username, password);
+      const { user } = await api.login(username, password, broncoId);
       currentUser = user;
       startLiveUpdates();
       // Signed in from a page they were not allowed to see: go home instead.
@@ -295,17 +295,25 @@ function setUpLogin() {
     event.preventDefault();
     const username = form.elements.username.value.trim();
     const password = form.elements.password.value;
-    if (!username || !password) {
-      alertBox.textContent = 'Enter a username and password.';
+    const broncoId = form.elements.broncoId.value.trim();
+    if (!username || !password || !broncoId) {
+      alertBox.textContent = 'Enter your username, password and Bronco ID.';
       alertBox.hidden = false;
-      form.elements[username ? 'password' : 'username'].focus();
+      form.elements[!username ? 'username' : !password ? 'password' : 'broncoId'].focus();
       return;
     }
-    signIn(username, password);
+    signIn(username, password, broncoId);
   });
 
+  // One click signs in: fill in all three fields (so it is visible what was
+  // used), then send them.
   viewEl.querySelectorAll('.demo-account').forEach(button => {
-    button.addEventListener('click', () => signIn(button.dataset.username, DEMO_PASSWORD));
+    button.addEventListener('click', () => {
+      form.elements.username.value = button.dataset.username;
+      form.elements.password.value = DEMO_PASSWORD;
+      form.elements.broncoId.value = button.dataset.broncoId;
+      signIn(button.dataset.username, DEMO_PASSWORD, button.dataset.broncoId);
+    });
   });
 }
 

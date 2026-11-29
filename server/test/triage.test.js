@@ -165,3 +165,28 @@ test('migration keeps old history rows and adds the new demo technicians', () =>
   const techs = db.prepare("SELECT COUNT(*) AS n FROM users WHERE role = 'technician'").get().n;
   assert.equal(techs, 6);
 });
+
+test('migration 4: an older database gains a fake Bronco ID for every demo account', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { DEMO_ACCOUNTS } = require('../../app/js/shared');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'campusfix-'));
+  const file = path.join(dir, 'old.db');
+  try {
+    // Make a database as it was before migration 4 (schema version 3).
+    let db = openDatabase(file);
+    db.exec('DROP INDEX users_bronco_id; ALTER TABLE users DROP COLUMN bronco_id; PRAGMA user_version = 3');
+    db.close();
+
+    db = openDatabase(file);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 4);
+    for (const account of DEMO_ACCOUNTS) {
+      const row = db.prepare('SELECT bronco_id FROM users WHERE username = ?').get(account.username);
+      assert.equal(row.bronco_id, account.broncoId, account.username);
+    }
+    db.close();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

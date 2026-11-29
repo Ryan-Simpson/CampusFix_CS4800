@@ -2,7 +2,7 @@
 //
 //   GET   /api/health               is the server up?
 //   GET   /api/me                   the signed-in user, or { user: null }
-//   POST  /api/login                { username, password }
+//   POST  /api/login                { username, password, broncoId } (broncoId: fake 9-digit demo ID)
 //   POST  /api/logout
 //   GET   /api/reports              reporters: their own; technicians: their team's;
 //                                   dispatchers and managers: all
@@ -20,6 +20,7 @@
 // IDs cannot be probed. New reports are triaged in the background (see
 // triage/queue.js), so a report starts with triage state "pending".
 
+const crypto = require('node:crypto');
 const express = require('express');
 const {
   hashPassword, verifyPassword, publicUser, createSession, endSession,
@@ -27,13 +28,20 @@ const {
 } = require('./auth');
 const {
   isStaff, ROLE_LABELS, TRIAGE_ROLES, TRIAGED_BY_LABELS, TEAM_LABELS, CATEGORY_LABELS, SEVERITY_LABELS,
-  validateReport, validateUpdate, validateTriage,
+  validateReport, validateUpdate, validateTriage, isBroncoIdFormat,
 } = require('../app/js/shared');
 
 const { createEvents } = require('./events');
 const { createBriefing } = require('./triage/briefing');
 
 const text = value => (typeof value === 'string' ? value.trim() : '');
+
+// Compares two short strings in constant time.
+const sameText = (a, b) => {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+};
 
 const REPORT_COLUMNS = `id, reporter_id, building, room, description, status, created_at, updated_at,
   category, severity, team, triage_state, triaged_by, triage_confidence, triage_reason, triaged_at,
@@ -179,13 +187,21 @@ function apiRouter(db, triage, ai, events = createEvents()) {
     res.json({ user: req.user ? publicUser(req.user) : null });
   });
 
+  // Sign-in needs the username, the password and the account's Bronco ID
+  // (fake demo IDs, standing in for campus single sign-on). The password hash
+  // is always checked, even when the username or ID is already wrong, and the
+  // answer never says which of the three was wrong, so neither the message nor
+  // the time taken gives anything away.
   router.post('/login', (req, res) => {
     const username = text(req.body?.username).toLowerCase();
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const broncoId = text(req.body?.broncoId);
     const user = q.userByName.get(username);
-    const ok = verifyPassword(password, user ? user.password_hash : dummyHash);
-    if (!user || !ok) {
-      return res.status(401).json({ error: 'That username and password do not match.' });
+    const passwordOk = verifyPassword(password, user ? user.password_hash : dummyHash);
+    const idOk = Boolean(user && user.bronco_id) && isBroncoIdFormat(broncoId) &&
+      sameText(broncoId, user.bronco_id);
+    if (!user || !passwordOk || !idOk) {
+      return res.status(401).json({ error: 'Wrong username, password or Bronco ID.' });
     }
     createSession(db, user.id, res);
     res.json({ user: publicUser(user) });

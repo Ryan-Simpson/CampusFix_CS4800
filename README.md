@@ -1,6 +1,8 @@
-# CampusFix
+# CampusFix · Cal Poly Pomona
 
-CampusFix is a campus facilities-maintenance triage system. Students, faculty, and staff report a problem with a photo and a short description. The system classifies it, catches duplicate reports, routes it to the right maintenance team with an SLA clock, and lets the reporter track it until it is fixed.
+> Student project for CS 4800. Not an official Cal Poly Pomona service. It uses CPP's published brand colours and a text wordmark, never the CPP logo, seal or Billy Bronco artwork.
+
+CampusFix is a campus facilities-maintenance triage system for Cal Poly Pomona (CPP). Students, faculty, and staff report a problem with a photo and a short description. The system classifies it, catches duplicate reports, routes it to the right maintenance team with an SLA clock, and lets the reporter track it until it is fixed.
 
 Final project for **CS 4800 Software Engineering, Fall 2026** (Course Project Option 03, Track A: Campus Facilities Triage System).
 
@@ -13,16 +15,18 @@ npm install
 npm start
 ```
 
-Then open <http://localhost:3000> and sign in with a demo account:
+Then open <http://localhost:3000> and sign in with a demo account (on the sign-in page, one click on an account signs you in):
 
-| Username | Role | Can do |
-|---|---|---|
-| `alex`, `jordan` | Reporter | Submit reports, see only their own and which team has them |
-| `sam` (Plumbing), `eli` (Electrical), `casey` (HVAC), `taylor` (Building & Grounds), `jamie` (Custodial), `quinn` (Safety) | Technician | See their team's queue, update status and notes |
-| `dana` | Dispatcher | See every team's queue and the Needs review tab, change a report's category, severity and team |
-| `morgan` | Facilities manager | Same as dispatcher for now |
+| Username | Demo Bronco ID | Role | Can do |
+|---|---|---|---|
+| `alex`, `jordan` | `000000101`, `000000102` | Reporter | Submit reports, see only their own and which team has them |
+| `sam` (Plumbing), `eli` (Electrical), `casey` (HVAC), `taylor` (Building & Grounds), `jamie` (Custodial), `quinn` (Safety) | `000000103` to `000000108`, in that order | Technician | See their team's queue, update status and notes |
+| `dana` | `000000109` | Dispatcher | See every team's queue and the Needs review tab, change a report's category, severity and team |
+| `morgan` | `000000110` | Facilities manager | Same as dispatcher for now |
 
 The password for every demo account is `campusfix`. Campus sign-in (SSO) is not connected.
+
+**Bronco ID (demo only).** To show that not just anyone can file a report, sign-in also asks for the account's 9-digit Bronco ID, standing in for campus single sign-on. The IDs above are made up (they all start with `000000`); never enter or store a real one. The server checks the ID, and a wrong username, password or ID all get the same "Wrong username, password or Bronco ID" answer, so it never says which one was wrong.
 
 Other commands:
 
@@ -85,7 +89,7 @@ Phones on the same Wi-Fi can open `http://<this-computer's-IP>:3000`.
 | Path | What it is |
 |---|---|
 | `server/` | **Backend**: Express API, SQLite database, sign-in and role checks. API routes are listed at the top of `server/routes.js`. |
-| `app/` | **Browser app**, served by the server. `app/js/shared.js` holds the validation rules used by both the browser and the server. [`app/README.md`](app/README.md) describes the earlier browser-only version (Assignment 2). |
+| `app/` | **Browser app**, served by the server. Colours are CPP brand tokens at the top of `app/styles.css` (source: <https://www.cpp.edu/brand/toolkits/design.shtml>); fonts are free stand-ins in `app/fonts/` (OFL licence). `app/js/shared.js` holds the validation rules used by both the browser and the server. [`app/README.md`](app/README.md) describes the earlier browser-only version (Assignment 2). |
 | `Deliverables/` | **Class assignments** (business plan, requirements, UML, architecture, test plan, etc.). Background only, not the project spec. See [`Deliverables/README.md`](Deliverables/README.md). |
 | `submission/` | **Class assignment:** clickable front-end proof of concept with fake data. Open `submission/index.html` in a browser. Not the real application. |
 | `ClassResources/` | Course materials from the instructor (syllabus, project options, module slides). Reference only. |

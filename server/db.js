@@ -108,6 +108,13 @@ const MIGRATIONS = [
     value TEXT NOT NULL
   );
   `,
+
+  // 4: a fake Bronco ID per account, checked at sign-in as a stand-in for
+  // campus single sign-on. Demo IDs only: never store real ones.
+  `
+  ALTER TABLE users ADD COLUMN bronco_id TEXT;
+  CREATE UNIQUE INDEX users_bronco_id ON users(bronco_id);
+  `,
 ];
 
 function migrate(db) {
@@ -126,17 +133,17 @@ function migrate(db) {
 }
 
 // Adds any demo account that is missing (so an older database gains the new
-// technicians) and keeps each demo account's team up to date.
+// technicians) and keeps each demo account's team and fake Bronco ID up to date.
 function seedDemoAccounts(db) {
   const exists = db.prepare('SELECT 1 FROM users WHERE username = ?');
   const insert = db.prepare(
     'INSERT INTO users (username, display_name, role, password_hash) VALUES (?, ?, ?, ?)');
-  const setTeam = db.prepare('UPDATE users SET role = ?, team = ? WHERE username = ?');
+  const update = db.prepare('UPDATE users SET role = ?, team = ?, bronco_id = ? WHERE username = ?');
   for (const account of DEMO_ACCOUNTS) {
     if (!exists.get(account.username)) {
       insert.run(account.username, account.displayName, account.role, hashPassword(DEMO_PASSWORD));
     }
-    setTeam.run(account.role, account.team || null, account.username);
+    update.run(account.role, account.team || null, account.broncoId, account.username);
   }
 }
 

@@ -11,7 +11,8 @@ const { openDatabase } = require('../db');
 const { createApp } = require('../app');
 const { createAiSettings } = require('../ai/settings');
 const { loadDemo } = require('../demo/reset');
-const { CATEGORIES, DEMO_PASSWORD } = require('../../app/js/shared');
+const { CATEGORIES, DEMO_PASSWORD, DEMO_ACCOUNTS } = require('../../app/js/shared');
+const broncoIdOf = username => DEMO_ACCOUNTS.find(a => a.username === username).broncoId;
 
 const quiet = { error: () => {}, log: () => {} };
 
@@ -277,7 +278,7 @@ async function call(method, path, { cookie, body } = {}) {
 async function signIn(username) {
   const res = await fetch(`${base}/api/login`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ username, password: DEMO_PASSWORD }),
+    body: JSON.stringify({ username, password: DEMO_PASSWORD, broncoId: broncoIdOf(username) }),
   });
   return res.headers.getSetCookie()[0].split(';')[0];
 }

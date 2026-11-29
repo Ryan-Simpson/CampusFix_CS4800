@@ -74,18 +74,23 @@ const TRIAGED_BY_LABELS = { rules: 'Keyword rules', ai: 'Triage AI', dispatcher:
 // Demo accounts stand in for campus sign-in (SSO) until it is connected.
 // DEMO ONLY: everyone shares one published password.
 // Technicians belong to one team and see that team's queue.
+// Each account also has a fake 9-digit Bronco ID (CPP's student/staff number),
+// which sign-in checks as a stand-in for campus single sign-on. These IDs are
+// made up (they start with 000000) and must never be swapped for real ones.
 const DEMO_PASSWORD = 'campusfix';
+const BRONCO_ID_PATTERN = /^\d{9}$/;
+const isBroncoIdFormat = value => typeof value === 'string' && BRONCO_ID_PATTERN.test(value);
 const DEMO_ACCOUNTS = [
-  { username: 'alex', displayName: 'Alex Kim', role: 'reporter', note: 'Student' },
-  { username: 'jordan', displayName: 'Jordan Lee', role: 'reporter', note: 'Faculty' },
-  { username: 'sam', displayName: 'Sam Rivera', role: 'technician', team: 'plumbing', note: 'Plumbing' },
-  { username: 'eli', displayName: 'Eli Brooks', role: 'technician', team: 'electrical', note: 'Electrical' },
-  { username: 'casey', displayName: 'Casey Nguyen', role: 'technician', team: 'hvac', note: 'HVAC' },
-  { username: 'taylor', displayName: 'Taylor Ortiz', role: 'technician', team: 'grounds', note: 'Building & Grounds' },
-  { username: 'jamie', displayName: 'Jamie Park', role: 'technician', team: 'custodial', note: 'Custodial' },
-  { username: 'quinn', displayName: 'Quinn Foster', role: 'technician', team: 'safety', note: 'Safety' },
-  { username: 'dana', displayName: 'Dana Patel', role: 'dispatcher', note: 'Facilities' },
-  { username: 'morgan', displayName: 'Morgan Chen', role: 'manager', note: 'Facilities' },
+  { username: 'alex', displayName: 'Alex Kim', role: 'reporter', note: 'Student', broncoId: '000000101' },
+  { username: 'jordan', displayName: 'Jordan Lee', role: 'reporter', note: 'Faculty', broncoId: '000000102' },
+  { username: 'sam', displayName: 'Sam Rivera', role: 'technician', team: 'plumbing', note: 'Plumbing', broncoId: '000000103' },
+  { username: 'eli', displayName: 'Eli Brooks', role: 'technician', team: 'electrical', note: 'Electrical', broncoId: '000000104' },
+  { username: 'casey', displayName: 'Casey Nguyen', role: 'technician', team: 'hvac', note: 'HVAC', broncoId: '000000105' },
+  { username: 'taylor', displayName: 'Taylor Ortiz', role: 'technician', team: 'grounds', note: 'Building & Grounds', broncoId: '000000106' },
+  { username: 'jamie', displayName: 'Jamie Park', role: 'technician', team: 'custodial', note: 'Custodial', broncoId: '000000107' },
+  { username: 'quinn', displayName: 'Quinn Foster', role: 'technician', team: 'safety', note: 'Safety', broncoId: '000000108' },
+  { username: 'dana', displayName: 'Dana Patel', role: 'dispatcher', note: 'Facilities', broncoId: '000000109' },
+  { username: 'morgan', displayName: 'Morgan Chen', role: 'manager', note: 'Facilities', broncoId: '000000110' },
 ];
 
 function isStaff(user) {
@@ -198,7 +203,7 @@ if (typeof module === 'object') {
     CATEGORIES, CATEGORY_LABELS, SEVERITIES, SEVERITY_LABELS, severityRank,
     TEAMS, TEAM_LABELS, CATEGORY_TEAM, TRIAGE_STATES, TRIAGED_BY_LABELS,
     SEVERITY_URGENCY, SEVERITY_MIN_URGENCY, URGENCY_WEIGHT, MAX_WAIT_POINTS, priorityOf, rankReports,
-    DEMO_PASSWORD, DEMO_ACCOUNTS, isStaff, canChangeTriage, isJpegDataUrl,
+    DEMO_PASSWORD, DEMO_ACCOUNTS, BRONCO_ID_PATTERN, isBroncoIdFormat, isStaff, canChangeTriage, isJpegDataUrl,
     validateReport, validateUpdate, validateTriage,
   };
 }

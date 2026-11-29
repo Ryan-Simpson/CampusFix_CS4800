@@ -1,12 +1,12 @@
 # Handoff: where CampusFix stands
 
-Context for anyone (human or AI assistant) picking the project up on a new machine. Last updated 27 Nov 2026.
+Context for anyone (human or AI assistant) picking the project up on a new machine. Last updated 29 Nov 2026.
 
 ## Where things are
 
 | | |
 |---|---|
-| Working app | `app/` (vanilla JS front end) + `server/` (Node + Express, built-in `node:sqlite`). `npm install && npm start` opens <http://localhost:3000>. `npm test` runs the API tests. Demo logins: `alex`, `jordan` (reporters), `sam` (technician), `dana` (dispatcher), `morgan` (manager). Password: `campusfix`. |
+| Working app | `app/` (vanilla JS front end) + `server/` (Node + Express, built-in `node:sqlite`). `npm install && npm start` opens <http://localhost:3000>. `npm test` runs the API tests. Demo logins: `alex`, `jordan` (reporters), `sam` (technician), `dana` (dispatcher), `morgan` (manager). Password: `campusfix`, plus a fake demo Bronco ID per account (listed in README; the demo buttons fill it in, one click still signs in). |
 | Agreed scope | `planning/CampusFix_Final_Scope_Plan.pdf`. One Node + SQLite server, free local AI through Ollama, keyword rules as fallback. No Docker, no React, no paid AI APIs. Instructor's demo bar: five reports arrive, four route automatically, one escalates. |
 | Class deliverables | `Deliverables/` is coursework, not a spec (see `AGENTS.md`). The latest is Exercise 9 in `Deliverables/Agentic_AI/` (submitted as `Exercise_09_CampusFix_Agentic_AI.pdf`): a proposed "Triage Agent", its UML, architecture v2 and test cases v2. Treat it as a design idea, not a requirement. |
 
@@ -15,6 +15,14 @@ Context for anyone (human or AI assistant) picking the project up on a new machi
 - Ollama runs on the team's home Ubuntu GPU PC (12 GB VRAM, `gemma3:12b` plus `nomic-embed-text` for similarity) and is reached over NetBird. The laptop is the backup, running `gemma3:4b` locally.
 - The server should read the model address from an `OLLAMA_URL` setting, so switching machines is one change. Ollama has no password: keep it on the NetBird address or localhost only.
 - Ollama models produce text and JSON, not images. Any "AI visual" is something the app draws (a chart, board or map) from the AI's output.
+
+## Latest changes (29 Nov 2026, branch `cpp-rebrand-bronco-id-photos`)
+
+- **Cal Poly Pomona look.** Named "CampusFix · Cal Poly Pomona". Colours are CPP's official palette from <https://www.cpp.edu/brand/toolkits/design.shtml> (CPP Green `#005030`, CPP Gold `#FFB81C`, Eggshell `#F2EEE8`, Black `#121212`), all as tokens at the top of `app/styles.css`. CPP's fonts (Transducer CPP, Usual) are not free, so we use Archivo Expanded and Inter (Google Fonts, OFL), served from `app/fonts/`. Text contrast checked to WCAG AA. No CPP logo, seal or Billy Bronco: CPP policy 1.7 says the logo needs the President's advance permission, so it is a text wordmark plus a footer line "Student project for CS 4800. Not an official Cal Poly Pomona service."
+- **Fake Bronco ID at sign-in** (demo only, a stand-in for campus SSO). Migration 4 adds `users.bronco_id`; the server checks it; wrong username, password or ID all get the same message and take about the same time. Not part of the stage script.
+- **Real demo photos.** 24 of the 25 demo report photos are real, freely licensed photos (credits in `server/demo/photos/CREDITS.md`), plus `live-escalator.jpg`, `live-hallway.jpg` and `live-photo-only.jpg` for the stage reports. **`11-projector-screen.jpg` is still a placeholder: take it on campus** (a ceiling screen stuck rolled up).
+- **AI accuracy with the real photos** (`npm run demo-reset`, gemma3:12b): both right 18/25 (72%), severity 21/25 (84%). With the placeholders it was 19/25 (76%) and 22/25 (88%). The photos changed two answers: the cracked window (CF-1002) went from Routine to Urgent (now wrong), and the fountain (CF-1015) went from Safety to Structural (wrong both times; expected Plumbing). Stage reports A and B still give the expected answers.
+- **Next:** take the projector-screen photo; decide whether the cracked-window photo (a big crack) should stay; push and merge the branch.
 
 ## Build order (from the scope plan)
 

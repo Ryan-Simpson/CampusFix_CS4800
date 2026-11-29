@@ -672,16 +672,17 @@ function renderAccount(user) {
 function renderLogin() {
   const rows = DEMO_ACCOUNTS.map(a => `
     <li>
-      <button type="button" class="button demo-account" data-username="${a.username}">
+      <button type="button" class="button demo-account" data-username="${a.username}" data-bronco-id="${a.broncoId}">
         <strong>${escapeHtml(a.displayName)}</strong>
         <span class="small muted">${escapeHtml(ROLE_LABELS[a.role])} · ${escapeHtml(a.note)} · <code>${a.username}</code></span>
+        <span class="small muted">Demo Bronco ID <code>${a.broncoId}</code></span>
       </button>
     </li>`).join('');
 
   return `
     <div class="login">
       <h1>Sign in to CampusFix</h1>
-      <p class="muted">Campus sign-in is not connected yet. Use a demo account below.</p>
+      <p class="muted">Cal Poly Pomona facilities reports. Campus sign-in is not connected yet. Use a demo account below.</p>
 
       <div id="login-alert" class="alert alert-error" role="alert" hidden></div>
 
@@ -695,6 +696,12 @@ function renderLogin() {
           <label for="password">Password</label>
           <input id="password" name="password" type="password" autocomplete="current-password" required>
         </div>
+        <div class="field">
+          <label for="bronco-id">Bronco ID</label>
+          <p class="hint" id="bronco-id-hint">9 digits. <strong>Demo IDs only. Real campus sign-in is not connected.</strong> Do not enter your real Bronco ID.</p>
+          <input id="bronco-id" name="broncoId" type="text" inputmode="numeric" pattern="[0-9]{9}" maxlength="9"
+            autocomplete="off" spellcheck="false" aria-describedby="bronco-id-hint" required>
+        </div>
         <div class="form-actions">
           <button type="submit" class="button primary">Sign in</button>
         </div>
@@ -702,7 +709,8 @@ function renderLogin() {
 
       <section class="card" aria-labelledby="demo-heading">
         <h2 id="demo-heading">Demo accounts</h2>
-        <p class="small muted">Choose one to sign in. The password for every demo account is <code>${DEMO_PASSWORD}</code>.</p>
+        <p class="small muted">Choose one to sign in. The password for every demo account is <code>${DEMO_PASSWORD}</code>.
+          The Bronco IDs are made up for this demo.</p>
         <ul class="demo-accounts">${rows}</ul>
       </section>
     </div>`;
