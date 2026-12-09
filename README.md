@@ -2,9 +2,20 @@
 
 > Student project for CS 4800. Not an official Cal Poly Pomona service. It uses CPP's published brand colours and a text wordmark, never the CPP logo, seal or Billy Bronco artwork.
 
-CampusFix is a campus facilities-maintenance triage system for Cal Poly Pomona (CPP). Students, faculty, and staff report a problem with a photo and a short description. The system classifies it, catches duplicate reports, routes it to the right maintenance team with an SLA clock, and lets the reporter track it until it is fixed.
+CampusFix is a campus facilities-maintenance triage system for Cal Poly Pomona (CPP). Students, faculty, and staff report a problem with a photo and a short description. A local AI model reads the text and the photo, decides what kind of problem it is and how urgent it is, and routes it to the right maintenance team. Staff see a live **Fix First** board ranked by urgency, and the reporter can track the report until it is fixed.
 
 Final project for **CS 4800 Software Engineering, Fall 2026** (Course Project Option 03, Track A: Campus Facilities Triage System).
+
+## Highlights
+
+- **AI triage from text and photo.** Google's Gemma 3 (12B) runs through [Ollama](https://ollama.com/) on the team's own GPU: free, no API key, and no report leaves our machines.
+- **Better than keyword rules.** On our 25 labelled demo reports, the AI got the severity right 84% of the time, against 52% for keyword rules alone. It got both category and severity right 72% of the time, against 40% (`npm run demo-reset` prints these numbers).
+- **Fast.** About 2 seconds per report.
+- **Safe by design.** Dangerous words (gas, smoke, flooding, water near electrical, and more) always mean Emergency, enforced in code. Reports the AI is unsure about wait for a person. If the AI goes down, keyword rules take over automatically.
+- **Live Fix First board** for staff, ranked by AI urgency plus waiting time, with a two-sentence AI briefing on what to handle first.
+- **75 automated tests**, all passing (`npm test`).
+
+**Built with:** Node.js and Express, SQLite (built into Node), plain HTML, CSS and JavaScript, Ollama with `gemma3:12b`.
 
 ## Running it
 
@@ -32,10 +43,10 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `npm test` | Runs the API tests (fresh in-memory database each run) |
+| `npm test` | Runs all 75 automated tests: API, keyword rules, AI handling and the Fix First ranking (fresh in-memory database each run, no AI server needed) |
 | `npm run dev` | Starts the server and restarts it when server files change |
 | `npm run reset-db` | Deletes all reports and recreates the demo accounts (stop the server first) |
-| `npm run demo-reset` | Deletes all reports, loads about 25 demo reports, and has the AI triage them all fresh (stop the server first). Prints how many the AI and the rules each got right. See `server/demo/LIVE_DEMO.md` for the reports to type live on stage. |
+| `npm run demo-reset` | Deletes all reports, loads 25 demo reports, and has the AI triage them all fresh (stop the server first). Prints how many the AI and the rules each got right. See `server/demo/LIVE_DEMO.md` for the reports to type live on stage. |
 | `npm run ai-score` | Scores the AI against the labelled reports in `server/demo/calibration.json` (needs `OLLAMA_URL`). Use this when changing the AI prompt; never tune against `server/demo/reports.json`, which is the test set. |
 
 ### How a report gets to a team
@@ -68,6 +79,12 @@ The AI runs on the team's GPU PC through Ollama (free, no API key). Point Campus
 OLLAMA_URL=http://100.81.171.199:11434 npm start
 ```
 
+On Windows PowerShell:
+
+```powershell
+$env:OLLAMA_URL="http://100.81.171.199:11434"; npm start
+```
+
 You need NetBird connected to reach that address. Wait for "AI ready" in the terminal (the server loads the model when it starts). Without `OLLAMA_URL`, everything still works on the keyword rules.
 
 Staff see a badge in the header: **✦ AI online** (green), **AI off**, or **Rules only: AI unreachable** (grey). A facilities manager (`morgan`) can click it to switch the AI off and on without a restart; the choice is saved.
@@ -92,7 +109,10 @@ Phones on the same Wi-Fi can open `http://<this-computer's-IP>:3000`.
 | `app/` | **Browser app**, served by the server. Colours are CPP brand tokens at the top of `app/styles.css` (source: <https://www.cpp.edu/brand/toolkits/design.shtml>); fonts are free stand-ins in `app/fonts/` (OFL licence). `app/js/shared.js` holds the validation rules used by both the browser and the server. [`app/README.md`](app/README.md) describes the earlier browser-only version (Assignment 2). |
 | `Deliverables/` | **Class assignments** (business plan, requirements, UML, architecture, test plan, etc.). Background only, not the project spec. See [`Deliverables/README.md`](Deliverables/README.md). |
 | `submission/` | **Class assignment:** clickable front-end proof of concept with fake data. Open `submission/index.html` in a browser. Not the real application. |
+| `planning/` | The agreed final scope plan (`CampusFix_Final_Scope_Plan.pdf`). |
+| `scripts/` | Setup and test scripts for the Ollama AI server (`ollama-host-setup.sh`, `ollama-test.sh`). |
 | `ClassResources/` | Course materials from the instructor (syllabus, project options, module slides). Reference only. |
-| `AGENTS.md` | Instructions for AI coding assistants working in this repo. |
+| `AGENTS.md`, `CLAUDE.md` | Instructions for AI coding assistants working in this repo. |
+| `HANDOFF.md` | Where the project stands, for anyone picking it up on a new machine. |
 
 > **Note:** The documents in `Deliverables/` and `submission/` were written for grading and may not match the final project. When they disagree with the code, the code is the source of truth.
