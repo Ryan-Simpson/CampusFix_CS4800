@@ -16,6 +16,10 @@ When working on this project:
 - **Do not edit the deliverables** unless the user asks. They are submitted coursework.
 - **`submission/index.html` is a throwaway clickable prototype** (front-end only, fake data). It is not the real application and its code is not a pattern to copy.
 
+## The `docs/` folder IS kept in sync
+
+`docs/` holds the final, as-built documentation (release 1.0.0). Unlike `Deliverables/`, it is meant to match the code. If you change behaviour, update the matching document in `docs/` (requirements, design, test cases, release notes) in the same change, and rebuild the PDFs with `cd docs/tools && npm install && npm run pdf`. The code still wins if they disagree.
+
 ## What to follow instead
 
 1. The user's current instructions.

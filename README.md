@@ -4,7 +4,24 @@
 
 CampusFix is a campus facilities-maintenance triage system for Cal Poly Pomona (CPP). Students, faculty, and staff report a problem with a photo and a short description. A local AI model reads the text and the photo, decides what kind of problem it is and how urgent it is, and routes it to the right maintenance team. Staff see a live **Fix First** board ranked by urgency, and the reporter can track the report until it is fixed.
 
-Final project for **CS 4800 Software Engineering, Fall 2026** (Course Project Option 03, Track A: Campus Facilities Triage System).
+Final project for **CS 4800 Software Engineering, Fall 2026** (Course Project Option 03, Track A: Campus Facilities Triage System). **Release 1.0.0.**
+
+[![CI](https://github.com/Ryan-Simpson/CampusFix_CS4800/actions/workflows/ci.yml/badge.svg)](https://github.com/Ryan-Simpson/CampusFix_CS4800/actions/workflows/ci.yml)
+
+## Project documentation
+
+The final, as-built documents are in [`docs/`](docs/README.md) (Markdown with diagrams GitHub draws on the page, plus PDF copies in [`docs/pdf/`](docs/pdf/)):
+
+| Document | Owner | Contents |
+|---|---|---|
+| [Project Charter](docs/01_Project_Charter.md) | PM | Objectives, scope, stakeholders, roles, milestones, risks |
+| [Requirements Specification](docs/02_Requirements_Specification.md) | BA | Requirements with status, use cases, activity diagrams, domain model, ER diagram |
+| [Technical Design Specification](docs/03_Technical_Design_Specification.md) | DEV | Context and deployment, architecture, components, class and sequence diagrams, API, AI and security design |
+| [Test Case Specification](docs/04_Test_Case_Specification.md) | QA | Strategy, test plan, traceability matrix, test cases, results summary, defect log |
+| [Build & Deployment](docs/05_Build_and_Deployment.md) | DEV | Install, run, connect the AI, set up the AI host, CI, troubleshooting |
+| [Release Notes](docs/06_Release_Notes.md) | PM | Release 1.0.0 features, known issues, history |
+
+![Fix First board](docs/screenshots/05-fix-first-board.png)
 
 ## Highlights
 
@@ -13,7 +30,7 @@ Final project for **CS 4800 Software Engineering, Fall 2026** (Course Project Op
 - **Fast.** About 2 seconds per report.
 - **Safe by design.** Dangerous words (gas, smoke, flooding, water near electrical, and more) always mean Emergency, enforced in code. Reports the AI is unsure about wait for a person. If the AI goes down, keyword rules take over automatically.
 - **Live Fix First board** for staff, ranked by AI urgency plus waiting time, with a two-sentence AI briefing on what to handle first.
-- **75 automated tests**, all passing (`npm test`).
+- **75 automated tests**, all passing (`npm test`), run by GitHub Actions on every push. Zero axe-core WCAG 2.1 AA violations on the main pages.
 
 **Built with:** Node.js and Express, SQLite (built into Node), plain HTML, CSS and JavaScript, Ollama with `gemma3:12b`.
 
@@ -107,7 +124,9 @@ Phones on the same Wi-Fi can open `http://<this-computer's-IP>:3000`.
 |---|---|
 | `server/` | **Backend**: Express API, SQLite database, sign-in and role checks. API routes are listed at the top of `server/routes.js`. |
 | `app/` | **Browser app**, served by the server. Colours are CPP brand tokens at the top of `app/styles.css` (source: <https://www.cpp.edu/brand/toolkits/design.shtml>); fonts are free stand-ins in `app/fonts/` (OFL licence). `app/js/shared.js` holds the validation rules used by both the browser and the server. [`app/README.md`](app/README.md) describes the earlier browser-only version (Assignment 2). |
-| `Deliverables/` | **Class assignments** (business plan, requirements, UML, architecture, test plan, etc.). Background only, not the project spec. See [`Deliverables/README.md`](Deliverables/README.md). |
+| `docs/` | **Final documentation** for release 1.0.0 (see above), screenshots, PDFs, and the scripts that rebuild them. |
+| `.github/workflows/` | GitHub Actions: runs `npm test` on every push and pull request. |
+| `Deliverables/` | **Earlier class assignments** (business plan, requirements, UML, architecture, test plan, etc.), written before the build. Kept as history; superseded by `docs/`. See [`Deliverables/README.md`](Deliverables/README.md). |
 | `submission/` | **Class assignment:** clickable front-end proof of concept with fake data. Open `submission/index.html` in a browser. Not the real application. |
 | `planning/` | The agreed final scope plan (`CampusFix_Final_Scope_Plan.pdf`). |
 | `scripts/` | Setup and test scripts for the Ollama AI server (`ollama-host-setup.sh`, `ollama-test.sh`). |
@@ -115,4 +134,4 @@ Phones on the same Wi-Fi can open `http://<this-computer's-IP>:3000`.
 | `AGENTS.md`, `CLAUDE.md` | Instructions for AI coding assistants working in this repo. |
 | `HANDOFF.md` | Where the project stands, for anyone picking it up on a new machine. |
 
-> **Note:** The documents in `Deliverables/` and `submission/` were written for grading and may not match the final project. When they disagree with the code, the code is the source of truth.
+> **Note:** The documents in `Deliverables/` and `submission/` were written for grading during planning and do not match the final project (for example, the SLA timer and duplicate merging were cut). The documents in `docs/` match release 1.0.0. When anything disagrees with the code, the code is the source of truth.

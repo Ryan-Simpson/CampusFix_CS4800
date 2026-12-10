@@ -556,8 +556,8 @@ function fixCard({ report, priority }, rank, isNew) {
   const urgencySource = priority.fromAi ? '✦ AI urgency' : 'Urgency (rules)';
   return `
     <li class="fix-card${rank <= 3 ? ' top' : ''} sev-edge-${t.severity}${isNew ? ' is-new' : ''}" data-flip-id="${report.id}">
-      <a href="#/reports/${report.id}" class="fix-link" aria-label="Rank ${rank}: ${escapeHtml(report.description)}">
-        <span class="rank" aria-hidden="true">${rank}</span>
+      <a href="#/reports/${report.id}" class="fix-link">
+        <span class="rank"><span class="visually-hidden">Rank </span>${rank}</span>
         <div class="fix-body">
           <div class="fix-top">
             ${severityChip(t.severity)}

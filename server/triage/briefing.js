@@ -45,7 +45,13 @@ function templateBriefing(ranked) {
   const count = sev => ranked.filter(e => e.report.triage.severity === sev).length;
   const parts = [['emergency', count('emergency')], ['urgent', count('urgent')], ['routine', count('routine')]]
     .filter(([, n]) => n).map(([sev, n]) => `${n} ${sev}`);
-  const name = e => `${e.report.description.replace(/[.!?]+$/, '').slice(0, 60)} (${shortBuilding(e.report.building)})`;
+  // Shorten long descriptions at a word boundary, never mid-word.
+  const shorten = text => {
+    if (text.length <= 60) return text;
+    const cut = text.slice(0, 60);
+    return `${cut.slice(0, cut.lastIndexOf(' ') > 30 ? cut.lastIndexOf(' ') : 60).replace(/[,;:]$/, '')}…`;
+  };
+  const name = e => `${shorten(e.report.description.replace(/[.!?]+$/, ''))} (${shortBuilding(e.report.building)})`;
   const top = ranked.slice(0, 2).map(name);
   return `${ranked.length} open report${ranked.length === 1 ? '' : 's'}: ${parts.join(', ')}. ` +
     `Start with ${top.join(', then ')}.`;

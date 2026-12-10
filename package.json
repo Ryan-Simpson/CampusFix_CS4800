@@ -1,6 +1,6 @@
 {
   "name": "campusfix",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Campus facilities triage system (CS 4800 course project)",
   "scripts": {

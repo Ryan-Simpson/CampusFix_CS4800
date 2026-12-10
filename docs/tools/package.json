@@ -1,0 +1,14 @@
+{
+  "name": "campusfix-docs-tools",
+  "private": true,
+  "description": "Rebuilds the documentation PDFs and reruns the browser system test. Not part of the app.",
+  "type": "module",
+  "scripts": {
+    "pdf": "node render-pdfs.mjs",
+    "system-test": "node e2e.mjs http://localhost:3000 ../screenshots ../../server/demo/photos results.json && node extra.mjs http://localhost:3000 ../../server/demo/photos extra-results.json"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "mermaid": "^12.4.1"
+  }
+}
