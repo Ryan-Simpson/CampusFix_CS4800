@@ -8,6 +8,8 @@ CS 4800.02 Software Engineering, Fall 2026 · Owner: Project Manager
 
 The final release for the CS 4800 presentation. It meets the instructor's demo bar: five reports arrive, four route automatically, and one escalates to a person.
 
+**Demo video:** `CS4800_CampusFixDemoVideo.mp4`, in the top folder of the repository and the submission zip.
+
 ### What CampusFix does
 
 - **Report a problem in under a minute.** Pick the building (133 campus locations, searchable), give the room, describe the problem and add a photo. The photo is shrunk in the browser. An unfinished form is kept as a draft.

@@ -8,6 +8,10 @@ Final project for **CS 4800 Software Engineering, Fall 2026** (Course Project Op
 
 [![CI](https://github.com/Ryan-Simpson/CampusFix_CS4800/actions/workflows/ci.yml/badge.svg)](https://github.com/Ryan-Simpson/CampusFix_CS4800/actions/workflows/ci.yml)
 
+## Demo video
+
+**[Watch the CampusFix demo video](CS4800_CampusFixDemoVideo.mp4)** (MP4, 41 MB). On GitHub, open the file and click **View raw** or the download button to play it.
+
 ## Project documentation
 
 The final, as-built documents are in [`docs/`](docs/README.md) (Markdown with diagrams GitHub draws on the page, plus PDF copies in [`docs/pdf/`](docs/pdf/)):
