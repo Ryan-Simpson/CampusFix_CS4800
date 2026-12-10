@@ -123,14 +123,13 @@ Phones on the same Wi-Fi can open `http://<this-computer's-IP>:3000`.
 | Path | What it is |
 |---|---|
 | `server/` | **Backend**: Express API, SQLite database, sign-in and role checks. API routes are listed at the top of `server/routes.js`. |
-| `app/` | **Browser app**, served by the server. Colours are CPP brand tokens at the top of `app/styles.css` (source: <https://www.cpp.edu/brand/toolkits/design.shtml>); fonts are free stand-ins in `app/fonts/` (OFL licence). `app/js/shared.js` holds the validation rules used by both the browser and the server. [`app/README.md`](app/README.md) describes the earlier browser-only version (Assignment 2). |
+| `app/` | **Browser app**, served by the server. Colours are CPP brand tokens at the top of `app/styles.css` (source: <https://www.cpp.edu/brand/toolkits/design.shtml>); fonts are free stand-ins in `app/fonts/` (OFL licence). `app/js/shared.js` holds the validation rules used by both the browser and the server. |
 | `docs/` | **Final documentation** for release 1.0.0 (see above), screenshots, PDFs, and the scripts that rebuild them. |
 | `.github/workflows/` | GitHub Actions: runs `npm test` on every push and pull request. |
 | `Deliverables/` | **Earlier class assignments** (business plan, requirements, UML, architecture, test plan, etc.), written before the build. Kept as history; superseded by `docs/`. See [`Deliverables/README.md`](Deliverables/README.md). |
 | `submission/` | **Class assignment:** clickable front-end proof of concept with fake data. Open `submission/index.html` in a browser. Not the real application. |
 | `planning/` | The agreed final scope plan (`CampusFix_Final_Scope_Plan.pdf`). |
 | `scripts/` | Setup and test scripts for the Ollama AI server (`ollama-host-setup.sh`, `ollama-test.sh`). |
-| `ClassResources/` | Course materials from the instructor (syllabus, project options, module slides). Reference only. |
 | `AGENTS.md`, `CLAUDE.md` | Instructions for AI coding assistants working in this repo. |
 | `HANDOFF.md` | Where the project stands, for anyone picking it up on a new machine. |
 
